@@ -1,6 +1,7 @@
+import {offsetAt} from './mind.js';
 // Eye silhouettes are drawn in a 400 × 240 coordinate system.
 export const faces={
-  awake:['জেগে আছে',77,0,0,2], curious:['কৌতূহল',82,-9,-3,4],
+  awake:['জেগে আছে',72,0,0,2], curious:['কৌতূহল',72,-9,-3,4],
   happy:['খুশি',52,-2,2,12], giggle:['খিলখিল',36,-5,5,13],
   wink:['চোখ টিপছে',72,-7,2,9], tease:['ভেংচি',60,-8,4,6],
   peek:['উঁকি',75,-4,4,3], hide:['লুকোচুরি',13,0,0,1],
@@ -49,16 +50,22 @@ export function animateFace(pet){
     if(['bounce','giggle'].includes(m))y-=Math.abs(Math.sin(phase*1.7))*(m==='bounce'?18:7)*move;
     if(m==='shy'){y+=12;x-=10}if(m==='puzzled')roll=.11;
     if(m==='sneeze'||m==='startled')y-=13*Math.exp(-age/550)*Math.sin(age/56)*move;
+    if(move&&pet.dataset.track){
+      const progress=(t-Number(pet.dataset.beatStart))/Number(pet.dataset.beatMs);
+      if(progress>=0&&progress<1){
+        const [dx,dy,tilt]=offsetAt(Number(pet.dataset.track),progress);x+=dx;y+=dy;roll+=tilt;
+      }
+    }
     c.resetTransform();c.clearRect(0,0,canvas.width,canvas.height);const scale=Math.min(canvas.width/400,canvas.height/240);
     c.translate(canvas.width/2,canvas.height/2);c.scale(scale,scale);c.translate(x,y);c.rotate(roll);
     c.fillStyle=c.strokeStyle='#63eaf2';c.lineCap=c.lineJoin='round';
     for(const side of [-1,1]){
       c.save();c.translate(side*81,-9+(m==='curious'?side*5:0));c.rotate((side<0?left:right)*Math.PI/180);
-      if(['love','star','dizzy'].includes(m)){c.scale(1,blink);symbol(c,m,move*t)}
+      if(['love','star','dizzy'].includes(m)){c.scale(1,blink);c.beginPath();c.arc(0,0,36,0,Math.PI*2);c.fill();c.scale(.57,.57);c.fillStyle=c.strokeStyle='#06383f';symbol(c,m,move*t)}
       else{
         const wink=side<0&&['wink','tease'].includes(m);
         const h=Math.max(3,(wink?7:height)*blink*(side<0&&m==='puzzled'?.62:1));
-        c.beginPath();c.roundRect(-36,-h/2,72,h,Math.min(15,h/2));c.fill();
+        c.beginPath();c.ellipse(0,0,36,h/2,0,0,Math.PI*2);c.fill();
         if(['happy','giggle','dance','bounce','shy','proud'].includes(m)){
           c.globalCompositeOperation='destination-out';c.beginPath();c.ellipse(0,h*.58,38,h*.40,0,0,Math.PI*2);c.fill();
         }

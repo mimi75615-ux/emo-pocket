@@ -1,7 +1,7 @@
 import {animateFace,faces} from './face.js';
 import {sound,quiet,unlock} from './audio.js';
 import {startCamera,stopCamera} from './camera.js';
-import {games} from './mind.js';
+import {reactions,shuffledIndices} from './mind.js';
 const $=id=>document.getElementById(id),pet=$('pet'),video=$('video');
 animateFace(pet);
 let awake=false,enabled=true,cam=false,present=false,lastTouch=0,nextGame=0,finishAt=0,pointer,sequence=0,bag=[],taps=[];
@@ -14,21 +14,26 @@ function pose(m,noise=true){
   if(noise&&enabled&&sounds[m])sound(sounds[m]).catch(()=>{$('caption').textContent='আওয়াজ লোড হয়নি।'});
 }
 function later(){nextGame=performance.now()+3500+Math.random()*4500}
-function act(steps,{rest=750,hold=2400}={}){
-  const id=++sequence;finishAt=performance.now()+rest*(steps.length-1)+hold;
+function act(steps,{rest=750,hold=2400,track=null,durations=null}={}){
+  const id=++sequence;
+  const beats=durations||steps.map((_,i)=>i===steps.length-1?hold:rest);
+  finishAt=performance.now()+beats.reduce((a,b)=>a+b,0);
   const step=i=>{
     if(id!==sequence||document.hidden)return;
-    pose(steps[i]);if(i+1<steps.length)setTimeout(()=>step(i+1),rest);
+    pet.dataset.track=track===null?'':String(track);
+    pet.dataset.beatStart=String(performance.now());pet.dataset.beatMs=String(beats[i]);
+    pose(steps[i]);if(i+1<steps.length)setTimeout(()=>step(i+1),beats[i]);
   };
   step(0);later();
 }
 function play(){
   if(!bag.length){
-    bag=games.slice();
-    for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
+    bag=shuffledIndices(reactions.length);
     if(bag.at(-1)===previousGame)bag.reverse();
   }
-  previousGame=bag.pop();act(previousGame);
+  previousGame=bag.pop();
+  const reaction=reactions[previousGame];
+  act(reaction.steps,reaction);
 }
 function wake(){
   unlock().catch(()=>{$('caption').textContent='আওয়াজ চালু করতে আবার ছুঁয়ে দিন।'});
