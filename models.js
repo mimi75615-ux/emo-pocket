@@ -1,0 +1,20 @@
+// Inference worker. Model weights are downloaded only when the user enables the matching option.
+let library,asr,chat;
+async function transformers(){
+  if(!library){library=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js');library.env.allowLocalModels=false;library.env.backends.onnx.wasm.numThreads=1}
+  return library;
+}
+self.onmessage=async({data})=>{
+  try{
+    const {pipeline}=await transformers();
+    if(data.kind==='listen'){
+      asr??=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny',{dtype:'q8',device:'wasm'});
+      const result=await asr(data.audio,{language:'bengali',task:'transcribe',max_new_tokens:96});
+      postMessage({id:data.id,text:result.text.trim()});
+    }else{
+      chat??=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{dtype:'q4',device:'wasm'});
+      const r=await chat(data.messages,{max_new_tokens:70,do_sample:false,return_full_text:false});
+      postMessage({id:data.id,text:r[0].generated_text.trim()});
+    }
+  }catch(e){postMessage({id:data.id,error:String(e.message||e)})}
+};

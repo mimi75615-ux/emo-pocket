@@ -1,0 +1,22 @@
+name: Companion browser checks
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  sensors-and-behavior:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare browser and smiling-face input
+        run: |
+          python -m pip install playwright==1.55.0
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          mkdir -p /tmp/emo-qa
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/scikit-image/scikit-image/v0.21.0/skimage/data/astronaut.png -o /tmp/emo-qa/face.png
+          ffmpeg -loglevel error -i /tmp/emo-qa/face.png -vf 'crop=310:310:69:0,scale=320:320' -pix_fmt yuv420p /tmp/emo-qa/face.y4m
+      - name: Exercise camera, expression model, microphone, synthesis, touch and idle behavior
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/emo-server.log 2>&1 &
+          python tests/browser.py
