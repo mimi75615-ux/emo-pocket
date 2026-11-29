@@ -67,7 +67,7 @@ export function animateFace(pet){
     }
     if(m!=='sleep'&&m!=='hide'){
       c.beginPath();c.lineWidth=3.6;
-      if(['yawn','surprise','startled','sneeze'].includes(m)){c.ellipse(0,44,6,mouth*.76,0,0,2*Math.PI);c.fill()}
+      if(['yawn','surprise','startled','sneeze'].includes(m)){c.ellipse(0,44,6,Math.max(1,mouth*.76),0,0,2*Math.PI);c.fill()}
       else{c.moveTo(-9,44);c.quadraticCurveTo(0,44+mouth,9,44);c.stroke()}
       if(m==='tease'){c.fillStyle='#fa98ba';c.beginPath();c.ellipse(3,51,5,7,.1,0,2*Math.PI);c.fill()}
       if(m==='shy'||m==='sad'){
