@@ -103,12 +103,19 @@ with sync_playwright() as p:
       const events=[],b=companion((_,e)=>events.push(e.key));
       const outside={present:true,face:{x:.32,y:0}},inside={present:true,face:{x:0,y:0}};
       b.wake(0);
-      for(let t=1000;t<=27000;t+=500){b.see(outside,t);b.tick(t)}
-      b.see(inside,27500);b.see(inside,28100);
-      for(let t=29000;t<=109000;t+=500){b.see(inside,t);b.tick(t)}
-      b.touch('tender',109100,'left');
-      b.cameraOff();b.touch('play',122000,'right');
-      b.start('piano',150000);for(let t=159000;t<=180000;t+=9000)b.tick(t);
+      let t=0;
+      function until(key,frame,count=1){
+        const deadline=t+120000;
+        while(events.filter(k=>k===key).length<count&&t<deadline){t+=500;b.see(frame,t);b.tick(t)}
+        if(t>=deadline)throw Error('Missing '+key);
+      }
+      until('invitation',outside);
+      until('answered',inside);
+      until('invitation',inside,2);
+      until('unanswered',inside);
+      b.touch('tender',t+500,'left');
+      b.cameraOff();t+=13000;b.touch('play',t,'right');
+      t+=28000;b.start('piano',t);for(let i=0;i<3;i++){t+=9000;b.tick(t)}
       const now=new Date(2026,3,14,12).getTime(),data={};
       weatherCare(data,{temperature_2m:25,weather_code:61},now);
       const before=data.restUntil;soothe(data,now+13000);
