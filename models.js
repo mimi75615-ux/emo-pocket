@@ -12,8 +12,9 @@ self.onmessage=async({data})=>{
       const result=await asr(data.audio,{language:'bengali',task:'transcribe',max_new_tokens:96});
       postMessage({id:data.id,text:result.text.trim()});
     }else{
-      chat??=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{dtype:'q8',device:'wasm'});
-      const r=await chat(data.messages,{max_new_tokens:70,do_sample:false,return_full_text:false});
+      chat??=await pipeline('text-generation','onnx-community/Qwen3-0.6B-ONNX',{dtype:'q8',device:'wasm'});
+      const prompt=chat.tokenizer.apply_chat_template(data.messages,{tokenize:false,add_generation_prompt:true,enable_thinking:false});
+      const r=await chat(prompt,{max_new_tokens:120,do_sample:false,return_full_text:false});
       const output=r[0].generated_text;
       const text=typeof output==='string'?output:output.at(-1)?.content;
       if(!text?.trim())throw Error('Empty reply');

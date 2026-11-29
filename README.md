@@ -14,4 +14,4 @@ Sound effects use Web Audio oscillators. Speech uses a Bengali system voice when
 
 - face-api.js and model files: https://github.com/justadudewhohacks/face-api.js (see vendor/vision/LICENSE).
 - eSpeak NG web port and corresponding source: https://github.com/pettarin/espeakng.js-cdn/tree/c023eaca5609b4523613f674d0ee67bd761502f1 and https://github.com/pettarin/espeak-ng/tree/emscripten (see vendor/speech/LICENSE).
-- Optional on-device inference: Hugging Face Transformers.js 3.7.2, shamim1122/whisper-small-bangla-onnx and onnx-community/Qwen2.5-0.5B-Instruct.
+- Optional on-device inference: Hugging Face Transformers.js 3.7.2, shamim1122/whisper-small-bangla-onnx and onnx-community/Qwen3-0.6B-ONNX.
