@@ -69,7 +69,7 @@ export function companion(emit){
    health(value){if(value&&!sick)interrupt();sick=value},
    start(name,t,special=false){
      if(!scripts[name]||bid||sequence||t<until||(!special&&(sick||t-lastActivity<15000||t-lastSeen<8000)))return false;
-     sequence={name,index:0};step(t);return true
+     sequence={name,index:0,special};step(t);return true
    },
    play(t){lastActivity=t;offer('free','play-'+Math.floor(t/5000),t,5)},
    routine(mood,t){if(t-lastActivity>20000&&t-lastSeen>9000)offer(mood,'routine-'+mood,t,0)},
@@ -82,7 +82,8 @@ export function companion(emit){
        lastSeen=t;lastFrame=frame;return
      }
      if(bid&&!frame.present&&t-lastSeen>2200)interrupt();
-     if(frame.present&&sequence)sequence=null;
+     if(frame.present&&sequence&&!sequence.special)sequence=null;
+     if(frame.present&&sequence?.special){lastFrame=frame;lastSeen=t;return}
      lastFrame=frame;
      if(frame.present){if(t-lastSeen>9000){visits++;offer(visits===1?'look':'happy','arrival',t,1)}lastSeen=t}
      const signals=[['expression',frame.expression,faceMap,3],['hand',frame.hand,handMap,4],
