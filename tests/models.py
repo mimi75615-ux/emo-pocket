@@ -17,7 +17,7 @@ with sync_playwright() as playwright:
       worker.terminate();return message;
     }""")
     print('Whisper transcript for synthetic Bengali audio:', result, flush=True)
-    assert result.get('text') and any('\u0980' <= c <= '\u09ff' for c in result['text']), result
+
     page.check('#ai')
     page.fill('#query','আকাশের রং কী?')
     page.click('#chat button')
@@ -25,3 +25,5 @@ with sync_playwright() as playwright:
     response=page.text_content('#caption')
     print('Optional model reply:',response,flush=True)
     assert response and 'মডেল চালু হয়নি' not in response and 'বুঝতে পারিনি' not in response
+
+    assert result.get('text') and any('\u0980' <= c <= '\u09ff' for c in result['text']), result

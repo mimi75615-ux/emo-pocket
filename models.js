@@ -8,7 +8,7 @@ self.onmessage=async({data})=>{
   try{
     const {pipeline}=await transformers();
     if(data.kind==='listen'){
-      asr??=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny',{dtype:'q8',device:'wasm'});
+      asr??=await pipeline('automatic-speech-recognition','shamim1122/whisper-small-bangla-onnx',{dtype:'q8',device:'wasm'});
       const result=await asr(data.audio,{language:'bengali',task:'transcribe',max_new_tokens:96});
       postMessage({id:data.id,text:result.text.trim()});
     }else{
