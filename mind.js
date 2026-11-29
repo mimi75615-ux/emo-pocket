@@ -1,46 +1,76 @@
+import {expressions} from './catalog.js';
+export const moods={
+ rest:['calm','watch'],look:['watch','wonder'],play:['mischief','joy'],happy:['joy','affection'],
+ tender:['affection','sad'],sad:['sad','affection'],shock:['startle','wonder'],shy:['affection','calm'],
+ cross:['grumpy','mischief'],bored:['bored','calm'],sleep:['sleepy','calm']
+};
 export function classify(s){
-  if(!s)return '';
-  for(const [label,mood,limit] of [['happy','happy',.76],['surprised','surprise',.72],['sad','sad',.78],['angry','shy',.83],['fearful','startled',.83],['disgusted','puzzled',.83]]){
-    if(s[label]>limit)return mood;
-  }
-  return '';
+ if(!s)return '';
+ for(const [label,min] of [['happy',.76],['surprised',.72],['sad',.78],['angry',.83],['fearful',.83],['disgusted',.83]])if(s[label]>min)return label;
+ return '';
 }
-// Each game has anticipation, a reveal, and a short settling pose.
-export const games=[
- ['suspicious','wink','tease','giggle'],['tiptoe','hide','peek','happy'],
- ['proud','dance','bounce','giggle'],['curious','puzzled','dizzy','surprise'],
- ['bored','sneeze','startled','shy'],['shy','love','wink','happy'],
- ['curious','star','bounce','proud'],['tease','dodge','peek','giggle'],
- ['grumpy','sulk','wink','happy'],
- ['peek','suspicious','hide','tease'],['awake','surprise','star','love'],
- ['tiptoe','startled','dodge','proud'],['dance','dizzy','puzzled','wink'],
- ['shy','peek','happy','hide'],['curious','sneeze','surprise','giggle'],
- ['bored','yawn','startled','dance'],['grumpy','puzzled','shy','love'],
- ['dodge','tease','hide','peek'],['happy','bounce','dizzy','sulk'],
- ['sad','curious','star','happy'],['proud','wink','tiptoe','peek'],
- ['sleep','peek','hide','giggle'],['suspicious','puzzled','sneeze','shy'],
- ['giggle','dodge','wink','love'],['awake','dance','star','proud']
-];
-// Each track describes a distinct sweep in x, y and head tilt, including its return.
-export const tracks=[
- [[0,0,0],[-29,-3,-.12],[-11,1,-.04],[0,0,0]],
- [[0,0,0],[27,-2,.13],[12,2,.05],[0,0,0]],
- [[0,0,0],[0,-23,0],[0,5,0],[0,0,0]],
- [[0,0,0],[4,20,.06],[-4,-8,-.04],[0,0,0]],
- [[0,0,0],[-20,6,-.14],[22,-7,.14],[0,0,0]],
- [[0,0,0],[16,12,.09],[-14,13,-.09],[0,0,0]],
- [[0,0,0],[-12,-16,.12],[16,-14,-.11],[0,0,0]],
- [[0,0,0],[2,-6,-.24],[-2,6,.21],[0,0,0]]
-];
-const rhythms=[[750,750,750,950],[350,380,1050,800],[1180,330,420,900],[420,1140,460,760],[680,410,1250,1050]];
-export const reactions=games.flatMap(steps=>tracks.flatMap((_,track)=>rhythms.map(durations=>({steps,track,durations}))));
-export function shuffledIndices(count){
- const ids=Array.from({length:count},(_,i)=>i);
- for(let i=count-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
- return ids;
+function shuffle(items){
+ for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}return items;
 }
-export function offsetAt(track,progress){
- const phase=Math.min(3,Math.max(0,progress*3)),index=Math.min(2,Math.floor(phase));
- const f=phase-index,s=f*f*(3-2*f);
- return tracks[track][index].map((v,k)=>v+(tracks[track][index+1][k]-v)*s);
+export function companion(emit){
+ let current=null,pending=null,until=0,idleAt=0,lastActivity=0,lastSeen=-Infinity,visits=0;
+ const bags=new Map(),recent=[],observed=new Map(),lastEvent=new Map();
+ function portrait(mood){
+   const tags=moods[mood];
+   if(!bags.get(mood)?.length){
+     const options=expressions.filter(e=>mood==='free'||(tags.includes(e.eyeMood)&&tags.includes(e.mouthMood)));
+     bags.set(mood,shuffle(options.slice()));
+   }
+   const bag=bags.get(mood);
+   let index=bag.findIndex(e=>!recent.some(p=>p.eye===e.eye||p.mouth===e.mouth));
+   if(index<0)index=bag.findIndex(e=>!recent.some(p=>p.id===e.id));
+   const selected=bag.splice(index<0?0:index,1)[0];recent.push(selected);if(recent.length>5)recent.shift();return selected;
+ }
+ function show(event,t){
+   const e=portrait(event.mood);current=event;pending=null;until=t+5500+Math.random()*2700;
+   idleAt=t+13500+Math.random()*11500;lastEvent.set(event.key,t);emit(e,event);
+ }
+ function offer(mood,key,t,priority=2){
+   if(t-(lastEvent.get(key)??-Infinity)<20000)return;
+   const event={mood,key,priority,at:t};
+   if(t>=until)return show(event,t);
+   if(!pending||priority>=pending.priority)pending=event;
+ }
+ function observe(channel,value,t){
+   const old=observed.get(channel);
+   if(!old||old.value!==value){observed.set(channel,{value,since:t,fired:false});return false}
+   if(!value||old.fired||t-old.since<480)return false;old.fired=true;return true;
+ }
+ const faceMap={happy:'happy',sad:'sad',surprised:'shock',angry:'shy',fearful:'tender',disgusted:'look'};
+ const handMap={Open_Palm:'play',Closed_Fist:'shy',Thumb_Up:'happy',Thumb_Down:'sad',Victory:'play',Pointing_Up:'look',ILoveYou:'tender'};
+ return {
+   wake(t){lastActivity=t;show({mood:'rest',key:'wake',priority:0,at:t},t)},
+   preview(id,t){lastActivity=t;current={key:'preview',mood:'free'};pending=null;until=t+8000;idleAt=t+17000;emit(expressions[id],current)},
+   touch(kind,t){lastActivity=t;offer(kind,'touch-'+kind,t,5)},
+   play(t){lastActivity=t;offer('free','play-'+Math.floor(t/5000),t,5)},
+   cameraOff(){observed.clear();pending=null;lastSeen=-Infinity},
+   see(frame,t){
+     if(frame.present){if(t-lastSeen>9000){visits++;offer(visits===1?'look':'happy','arrival',t,1)}lastSeen=t}
+     const signals=[['expression',frame.expression,faceMap,3],['hand',frame.hand,handMap,4],
+       ['object',frame.object,null,2],['movement',frame.motion,null,2]];
+     for(const [channel,value,map,priority] of signals){
+       if(!observe(channel,value,t))continue;
+       const mood=map?.[value]||(channel==='object'?(/cat|dog|bird|teddy/.test(value)?'tender':/ball|kite|frisbee/.test(value)?'play':'look'):(value==='near'?'shock':'look'));
+       offer(mood,channel+'-'+value,t,priority);lastActivity=t;
+     }
+   },
+   tick(t){
+     if(t<until)return;
+     if(pending){let e=pending;pending=null;
+       const i=e.key.indexOf('-'),channel=e.key.slice(0,i);
+       if(t-e.at<10000&&(!observed.has(channel)||observed.get(channel).value===e.key.slice(i+1)))return show(e,t)
+     }
+     if(t<idleAt)return;
+     const alone=t-lastSeen>5500,age=t-lastActivity;
+     if(alone&&age>105000){if(current?.mood!=='sleep')show({mood:'sleep',key:'nap'},t);return}
+     if(!alone&&observed.get('expression')?.value&&current?.key.startsWith('expression-')){idleAt=t+7000;return}
+     const mood=alone&&age>45000?'bored':Math.random()<.48?'free':alone?'look':'play';
+     show({mood,key:'idle'},t);
+   }
+ };
 }

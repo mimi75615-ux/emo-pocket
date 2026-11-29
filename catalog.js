@@ -1,0 +1,52 @@
+// Forty eye/brow portraits. Silhouettes are drawn as paths, independent of timing and gaze.
+export const portraits=[
+ ['তাকিয়ে','round','round','flat','calm'],['মন দিয়ে','wide','round','lift','watch'],
+ ['কৌতূহলী','round','narrow','one','watch'],['আড়চোখে','side','side','flat','mischief'],
+ ['সন্দেহে','slit','side','one','watch'],['চোখ টিপে','closed','round','one','mischief'],
+ ['ধরা পড়ে','wide','pin','lift','startle'],['ভয়ে','pin','pin','tent','startle'],
+ ['চমকে','ring','ring','lift','startle'],['অবাক','wide','wide','arch','startle'],
+ ['দুষ্টু','cat','cat','down','mischief'],['ফাঁকি দিয়ে','side','closed','one','mischief'],
+ ['খিলখিলিয়ে','arc','arc','lift','joy'],['মুচকি','crescent','crescent','flat','joy'],
+ ['খুশিতে','spark','spark','arch','joy'],['মুগ্ধ','star','star','lift','wonder'],
+ ['আদুরে','heart','heart','arch','affection'],['লাজুক','downcast','downcast','tent','affection'],
+ ['গর্বিত','cat','crescent','lift','joy'],['স্বপ্নে','moon','star','flat','wonder'],
+ ['হতবুদ্ধি','spiral','ring','one','wonder'],['চিন্তায়','side','narrow','tent','watch'],
+ ['মনমরা','droop','droop','tent','sad'],['কান্নাভেজা','tear','tear','tent','sad'],
+ ['অভিমানী','droop','closed','one','sad'],['বিষণ্ণ','downcast','tear','tent','sad'],
+ ['রেগে','angry','angry','down','grumpy'],['গোমড়া','narrow','angry','down','grumpy'],
+ ['বিরক্ত','flat','flat','down','bored'],['উদাস','flat','downcast','one','bored'],
+ ['ঝিমিয়ে','sleepy','sleepy','flat','sleepy'],['ঘুমকাতুরে','closed','sleepy','tent','sleepy'],
+ ['নিশ্চিন্ত','closed','closed','arch','calm'],['শুনশান দেখে','ring','side','one','watch'],
+ ['ধাঁধায়','cross','spiral','one','wonder'],['কুঁচকে','zig','zig','down','grumpy'],
+ ['চঞ্চল','star','closed','one','mischief'],['মায়ায়','heart','crescent','tent','affection'],
+ ['চমৎকৃত','spark','ring','lift','wonder'],['হাসি চেপে','arc','side','one','mischief']
+];
+// Each entry has its own mouth silhouette and associated face detail.
+export const mouths=[
+ ['মুচকি হাসি','joy','M-20 -3 Q0 19 20 -3','stroke','dimples'],
+ ['খোলা হাসি','joy','M-22 -5 Q0 0 22 -5 Q17 20 0 19 Q-16 18 -22 -5Z','fill','tongue'],
+ ['দাঁত বের করে','joy','M-24 -7 Q0 -11 24 -7 L19 9 Q0 17 -19 9Z','fill','teeth'],
+ ['হাসি চাপা','mischief','M-18 2 Q-10 10 -2 1 Q7 10 18 -5','stroke','blush'],
+ ['জিভ ভেংচি','mischief','M-18 -4 Q0 7 18 -4 Q9 14 -8 8Z','fill','blep'],
+ ['বাঁকা হাসি','mischief','M-22 3 Q-4 17 12 -2 Q16 -8 21 -7','stroke','dimple'],
+ ['ঠোঁট সেলাই','mischief','M-19 0 L19 0 M-11 -5L-8 5 M-2 -5L1 5 M7 -5L10 5','stroke','none'],
+ ['ছোট ও','startle','M0 -10 C12 -10 12 11 0 11 C-12 11 -12 -10 0 -10Z','ring','none'],
+ ['হাঁ করে','startle','M-12 -11 Q0 -19 12 -11 Q19 14 0 19 Q-19 14 -12 -11Z','fill','uvula'],
+ ['দম আটকে','startle','M-16 4 L-8 -5 L0 4 L8 -5 L16 4','stroke','sweat'],
+ ['ঠোঁট গোল','wonder','M-11 0 Q0 -12 11 0 Q0 12 -11 0Z','ring','none'],
+ ['হিসাব কষে','watch','M-19 5 L-3 5 Q3 5 6 -2 L17 -3','stroke','freckles'],
+ ['চুপটি','calm','M-13 0 Q0 3 13 0','stroke','none'],
+ ['ঠোঁট কামড়ে','watch','M-19 -1 Q-3 9 19 -1 L13 8 Q2 14 -9 6','stroke','tooth'],
+ ['চুমু','affection','M-10 -7 Q8 -12 9 -5 Q8 -1 0 0 Q13 1 9 8 Q2 12 -9 7','stroke','blush'],
+ ['আদুরে হাসি','affection','M-18 -5 Q-13 7 -5 4 Q0 0 5 4 Q13 7 18 -5','stroke','dimples'],
+ ['ঠোঁট উল্টে','sad','M-18 8 Q-1 -14 18 8 Q1 1 -18 8Z','fill','none'],
+ ['কাঁদো কাঁদো','sad','M-21 7 Q-13 -5 -6 0 Q0 -6 6 0 Q14 -5 21 7','stroke','tear'],
+ ['গাল ফুলিয়ে','grumpy','M-12 5 Q0 -1 12 5','stroke','puff'],
+ ['দাঁত চেপে','grumpy','M-20 -6 L20 -6 L20 7 L-20 7Z','ring','grit'],
+ ['ঠোঁট শক্ত','bored','M-21 2 L14 2 L20 -1','stroke','none'],
+ ['হাই তুলে','sleepy','M0 -13 C17 -13 17 19 0 19 C-17 19 -17 -13 0 -13Z','ring','sleep'],
+ ['ঘুমঘুম হাসি','sleepy','M-13 0 Q0 11 13 0','stroke','bubble'],
+ ['মুখ লুকিয়ে','affection','M-8 3 Q0 8 8 3','stroke','cover'],
+ ['ফিসফিস ভঙ্গি','wonder','M-13 -5 Q0 -9 13 -5 Q6 -1 0 0 Q8 2 9 6 Q-2 10 -10 5','stroke','freckles']
+];
+export const expressions=portraits.flatMap((p,eye)=>mouths.map((m,mouth)=>({id:eye*mouths.length+mouth,eye,mouth,eyeMood:p[4],mouthMood:m[1],label:p[0]+' · '+m[0]})));

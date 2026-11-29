@@ -16,6 +16,11 @@ jobs:
           mkdir -p /tmp/emo-qa
           curl -fsSL --retry 3 https://raw.githubusercontent.com/scikit-image/scikit-image/v0.21.0/skimage/data/astronaut.png -o /tmp/emo-qa/face.png
           ffmpeg -loglevel error -i /tmp/emo-qa/face.png -vf 'crop=310:310:69:0,scale=320:320' -pix_fmt yuv420p /tmp/emo-qa/face.y4m
+          curl -fsSL --retry 2 https://storage.googleapis.com/mediapipe-assets/cats_and_dogs.jpg -o object.jpg
+          for name in thumb_up thumbs_up victory pointing_up; do
+            if curl -fsSL "https://storage.googleapis.com/mediapipe-assets/$name.jpg" -o hand.jpg; then break; fi
+          done
+          test -s hand.jpg
       - name: Exercise video-only capture, expressions, sound, touch and autonomous play
         run: |
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/emo-server.log 2>&1 &

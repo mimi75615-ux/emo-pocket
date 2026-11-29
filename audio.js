@@ -1,4 +1,4 @@
-import {shuffledIndices} from './mind.js';
+import {expressions} from './catalog.js';
 // Four wordless voices, arranged into short call-and-response gestures.
 const voices=['laugh','oh','hum','yawn'];
 const motifs=[
@@ -16,13 +16,15 @@ const deliveries=[
   [1.14,-.22,.81,.05],[.95,.04,1.33,.22],[1.04,.18,1.16,.29],
   [.88,.10,.94,.10],[1.12,-.06,1.26,.18]
 ];
-export const palette=voices.flatMap((_,lead)=>motifs.flatMap(motif=>deliveries.map(([pitch,slope,tempo,cut])=>
-  motif.map(([at,shift,length],i)=>({
-    name:voices[(lead+shift)%voices.length],at:at*tempo,rate:pitch+slope*i/(motif.length-1),
-    length,start:cut+(i%2)*.08,level:i===0?.67:.56
-  }))
-)));
-const cache=new Map(), decks=new Map(), active=new Set();
+const leadFor={joy:0,mischief:0,affection:2,watch:2,calm:2,wonder:1,startle:1,grumpy:2,sad:2,bored:3,sleepy:3};
+export const palette=expressions.map(e=>{
+  const lead=leadFor[e.eyeMood], motif=motifs[(e.eye+e.mouth*3)%motifs.length];
+  const [pitch,slope,tempo,cut]=deliveries[(e.eye*3+e.mouth)%deliveries.length];
+  return motif.map(([at,shift,length],i)=>({name:voices[(lead+shift)%4],at:at*tempo*(.90+e.mouth*.012),
+    rate:(pitch+slope*i/(motif.length-1))*(.93+e.eye*.0039),length:length*(.9+e.mouth*.01),
+    start:cut+(i%2)*.08,level:i===0?.67:.56}));
+});
+const cache=new Map(),active=new Set();
 let ctx,version=0;
 export async function unlock(){ctx??=new AudioContext();await ctx.resume()}
 export function quiet(){
@@ -48,12 +50,9 @@ export function schedule(context,events,buffers,onSource){
     clip.start(at,offset,duration);
   }
 }
-export async function sound(name){
+export async function sound(expressionId){
   quiet();if(!ctx)return;
-  const id=version,lead=voices.indexOf(name);if(lead<0)return;
-  const count=motifs.length*deliveries.length;
-  if(!decks.get(name)?.length)decks.set(name,shuffledIndices(count));
-  const events=palette[lead*count+decks.get(name).pop()];
+  const id=version,events=palette[expressionId];
   const names=[...new Set(events.map(e=>e.name))];
   const buffers=new Map(await Promise.all(names.map(async n=>[n,await loadClip(ctx,n)])));
   if(id===version)schedule(ctx,events,buffers,clip=>active.add(clip));

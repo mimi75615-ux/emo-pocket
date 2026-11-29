@@ -1,15 +1,11 @@
 # EMO Pocket
 
-A playful nonverbal browser pet. Touch either eye to wake it. Stroke, tickle or repeatedly tap the face, or choose খেলো to start a game. Games use a shuffled deck of sequences so the pet can take turns hiding, winking, dodging, teasing, dancing and pretending to sulk. Without company it eventually yawns and sleeps.
+A nonverbal camera-aware browser companion. Tap to wake, stroke the face or enable the front camera. মুখগুলো opens a contact sheet of all 1,000 individually selectable portraits.
 
-The optional front camera follows faces and responds to visible expressions locally. It requests video with audio disabled. The app has no microphone, transcription, spoken replies or chat. Only the sound preference persists. Fullscreen hides controls after inactivity; touch to reveal them.
+The library comprises 40 asymmetric eye, brow and pupil designs and 25 distinct mouth/cheek designs. Each pairing is independently drawable in one still frame and has a fixed audio arrangement. These are composite portraits, not 1,000 emotion categories or 1,000 recordings. The four original nonverbal recordings are sequenced with expression-specific pitch, articulation, timing and duration.
 
-Serve the repository root over HTTPS or localhost. The application and all media and vision assets are served from GitHub Pages.
+Face-api.js classifies visible facial expressions locally. MediaPipe Gesture Recognizer and EfficientDet Lite0 add hand signs and recognizable objects. Their pinned WebAssembly runtime and model weights are downloaded on first camera use. The face model continues if an optional download fails. The camera requests video only; no audio input, uploaded frames, spoken dialogue or API key. A session-local behaviour controller filters short detections, prioritizes cues, holds portraits and suppresses repeated responses. The face looks around independently between observations. This is scene recognition with rules for behaviour, not general video understanding.
 
 ## Credits
 
-Original canvas animations inspired by LivingAI EMO. Tiny Face Detector and facial-expression weights are from face-api.js (see vendor/vision/LICENSE). Baby Laugh by reinsamba is used under CC BY 3.0; short excerpts have a playback fade. Source: https://commons.wikimedia.org/wiki/File:Baby_Laugh.ogg . License: https://creativecommons.org/licenses/by/3.0/ . The other nonverbal reaction clips were synthesized with Piper's bn_BD-google-medium voice and pitch-adjusted.
-
-## Reaction catalogue
-
-25 four-pose routines combine with eight movement paths and five timing patterns for 1,000 playable reactions. Autonomous play and the play button draw from the same shuffled deck. Round eyes flatten when blinking and show symbols for special expressions. Four nonverbal recordings provide the source material for 224 sound arrangements, with seven call-and-response patterns and eight pitch, spacing and articulation treatments per leading voice. The browser test renders all arrangements and checks their PCM waveforms for silence and duplicates.
+The face-api.js license is in vendor/vision/LICENSE. Optional computer vision uses Google MediaPipe Tasks Vision. Baby Laugh by reinsamba (CC BY 3.0): https://commons.wikimedia.org/wiki/File:Baby_Laugh.ogg . License: https://creativecommons.org/licenses/by/3.0/ . The app trims, fades and pitch-shifts excerpts. Additional nonverbal voice stems were synthesized with Piper's bn_BD-google-medium voice. Original portrait artwork and behaviours take inspiration from LivingAI EMO.
