@@ -97,7 +97,7 @@ export function companion(emit){
      if(bid){
        if(t-lastSeen>2200){interrupt();return}
        if(t<bid.end)return;
-       interrupt();show({mood:'cross',key:'unanswered'},t);return
+       interrupt();if(lastFrame?.present)show({mood:'cross',key:'unanswered'},t);return
      }
      if(t<until)return;
      if(sequence)return step(t);

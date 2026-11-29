@@ -52,6 +52,12 @@ export function animateFace(pet){
      if(cue.startsWith('piano-'))c.translate(10*Math.sin(beat*4),3*Math.cos(beat*6));
      if(cue.startsWith('fishing-'))c.translate(3, cue==='fishing-2'?-8:6);
      if(cue==='unanswered')c.translate(-16,6);
+     if(cue.startsWith('touch-forehead-'))c.translate(0,-8);
+     if(cue==='halloween-1')c.translate(5*Math.sin(beat*18)*Math.exp(-beat),-5);
+     if(cue.startsWith('remembrance-'))c.translate(0,7);
+     if(cue.startsWith('birthday-')||cue.startsWith('newyear-'))c.translate(0,-5*Math.abs(Math.sin(beat*2)));
+     if(cue.startsWith('christmas-'))c.translate(5*Math.sin(beat),-4);
+     if(cue.startsWith('victory-'))c.translate(0,-7);
    }
    paint(c,old<0?shown:old,shown,mix*mix*(3-2*mix),blink,wink,left?-1:1);requestAnimationFrame(frame);
  }
