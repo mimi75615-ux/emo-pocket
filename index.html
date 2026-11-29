@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#151b23"><title>EMO Pocket · পকেট সঙ্গী</title><link rel="stylesheet" href="style.css"></head>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#05080c"><title>EMO Pocket · পকেট সঙ্গী</title><link rel="stylesheet" href="style.css"></head>
 <body><main><header><span class="brand"><i></i> EMO <small>POCKET</small></span><button id="full" aria-label="ফুলস্ক্রিন">⛶</button></header>
-<section class="stage"><button id="pet" data-mood="curious" aria-label="রোবটকে আদর করুন"><span class="gaze"><span class="features"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></span></span></button><div id="caption" role="status">একবার ছুঁয়ে আমাকে জাগাও।</div></section>
+<section class="stage"><button id="pet" data-mood="curious" aria-label="রোবটকে আদর করুন"><span class="gaze"><canvas aria-hidden="true"></canvas></span></button><div id="caption" role="status">একবার ছুঁয়ে আমাকে জাগাও।</div></section>
 <footer><span id="mood">কৌতূহলী</span><div><button id="wake">জাগাও</button><button id="camera" aria-pressed="false">ক্যামেরা</button><button id="mic" aria-pressed="false">মাইক</button><button id="settings" aria-label="নিয়ন্ত্রণ খুলুন">☷</button></div></footer></main>
 <dialog id="panel"><form method="dialog"><strong>নিয়ন্ত্রণ</strong><button aria-label="বন্ধ করুন">×</button></form>
-<label><input type="checkbox" id="voice" checked> বাংলা কণ্ঠ</label><label><input type="checkbox" id="sound" checked> রোবটের শব্দ</label><label><input type="checkbox" id="auto" checked> নিজে থেকে কথা</label>
+<label><input type="checkbox" id="voice" checked> বাংলা কণ্ঠ</label><label><input type="checkbox" id="sound" checked> হাসি ও খুনসুটি</label><label><input type="checkbox" id="auto" checked> নিজে থেকে কথা</label>
 <p id="camInfo">ক্যামেরা বন্ধ</p><p id="micInfo">মাইক বন্ধ</p><p id="audioInfo">শব্দ চালাতে রোবটকে ছুঁয়ে দিন।</p>
-<button id="probe">কণ্ঠ ও সুর শুনুন</button><form id="chat"><input id="query" maxlength="300" placeholder="কিছু লিখুন" aria-label="বাংলায় লিখুন"><button>বলুন</button></form>
+<button id="probe">হাসি ও কণ্ঠ শুনুন</button><form id="chat"><input id="query" maxlength="300" placeholder="কিছু লিখুন" aria-label="বাংলায় লিখুন"><button>বলুন</button></form>
 <label>কথা শোনার পদ্ধতি <select id="engine"><option value="browser">ফোনের ভয়েস সেবা</option><option value="local">ডিভাইসে বাংলা Whisper (প্রায় ২৯০ MB)</option></select></label>
 <label><input type="checkbox" id="ai"> খোলামেলা আলাপ (প্রায় ৬১৮ MB মডেল)</label><p>ফোনের ভয়েস সেবা অডিও অনলাইনে পাঠাতে পারে। ক্যামেরার ছবি ও স্মৃতি এই ব্রাউজারেই থাকে।</p><button id="forget">স্মৃতি মুছুন</button></dialog>
 <video id="video" playsinline autoplay muted></video><script src="vendor/speech/espeakng.js"></script><script type="module" src="app.js"></script></body></html>

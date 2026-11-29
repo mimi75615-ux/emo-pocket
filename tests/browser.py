@@ -6,7 +6,19 @@ with sync_playwright() as p:
  page=b.new_page(viewport={'width':840,'height':393},permissions=['camera','microphone']); errors=[]
  page.clock.install();page.on('pageerror',lambda e:errors.append(str(e)));page.goto('http://localhost:8765/')
  page.click('#settings');page.uncheck('#voice');page.click('dialog form button');page.click('#wake');assert page.text_content('#mood')=='খুশি'
- print('Chirp RMS',page.evaluate("""async()=>{const c=new OfflineAudioContext(1,44100,44100);(await import('./audio.js')).chirp('happy',c);const b=await c.startRendering();return Math.sqrt(b.getChannelData(0).reduce((s,x)=>s+x*x,0)/44100)}"""),flush=True)
+ assert page.locator('#pet').evaluate("e=>getComputedStyle(e).borderTopWidth==='0px' && getComputedStyle(e).boxShadow==='none'")
+ assert page.locator('#pet canvas').evaluate("e=>e.width>100 && e.height>60")
+ metrics=page.evaluate("""async()=>{
+   const {voiceClip}=await import('./audio.js');
+   const result={};
+   for(const key of ['laugh','hum','huff','yawn','oh','coo','hello']){
+     const b=await voiceClip(key),data=b.getChannelData(0);
+     result[key]=Math.sqrt(data.reduce((s,x)=>s+x*x,0)/data.length);
+   }
+   return result;
+ }""")
+ print('Decoded child reactions and Bengali greeting:',metrics,flush=True)
+ assert min(metrics.values())>.001
  page.click('#camera');page.wait_for_function("document.querySelector('#camInfo').textContent.includes('হাসি')",timeout=45000)
  page.wait_for_timeout(1300);print('Camera, smile',page.text_content('#camInfo'),page.text_content('#caption'),page.locator('.gaze').get_attribute('style'),flush=True)
  page.click('#camera');assert page.evaluate('video.srcObject===null')
