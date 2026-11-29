@@ -1,117 +1,86 @@
-import {memory,answer,idleMood,moods} from './mind.js';
-import {unlock,reactSound,stopReaction,speak,silence} from './audio.js';
+import {animateFace,faces} from './face.js';
+import {sound,quiet,unlock} from './audio.js';
 import {startCamera,stopCamera} from './camera.js';
-import {startMic,stopMic,suspend} from './listening.js';
-import {animateFace} from './face.js';
-const $=id=>document.getElementById(id);
-animateFace($('pet'));
-let mem=memory(null);try{mem=memory(localStorage.getItem('emo'))}catch{}
-function save(){try{localStorage.setItem('emo',JSON.stringify(mem))}catch{$('audioInfo').textContent='স্মৃতি সংরক্ষণের জায়গা পাওয়া যায়নি।'}}
-let awake=false,mood='curious',last=0,until=0,nextTalk=0,speech=0,talking=false,turn=0,cam=false,mic=false,taps=[],prompts=0;
-const now=()=>performance.now();
-function updateMood(m,hold=0){
-  if(m!==mood){mood=m;$('pet').dataset.mood=m;$('mood').textContent=moods[m]}
-  until=now()+hold;
+import {games} from './mind.js';
+const $=id=>document.getElementById(id),pet=$('pet'),video=$('video');
+animateFace(pet);
+let awake=false,enabled=true,cam=false,present=false,lastTouch=0,nextGame=0,finishAt=0,pointer,sequence=0,bag=[],taps=[];
+let previousGame=null,camVersion=0,controlsTimer;
+try{enabled=localStorage.getItem('emo-play-sound')!=='off'}catch{}
+$('sound').setAttribute('aria-pressed',String(enabled));
+const sounds={happy:'laugh',giggle:'laugh',bounce:'laugh',love:'hum',puzzled:'hum',sulk:'hum',peek:'oh',startled:'oh',surprise:'oh',yawn:'yawn'};
+function pose(m,noise=true){
+  pet.dataset.mood=m;$('mood').textContent=faces[m][0];
+  if(noise&&enabled&&sounds[m])sound(sounds[m]).catch(()=>{$('caption').textContent='আওয়াজ লোড হয়নি।'});
 }
-let reactionReady=Promise.resolve(), reactionID=0;
-function emote(m){
-  if(!$('sound').checked)return;
-  const id=++reactionID;
-  suspend(true);reactionReady=reactSound(m).catch(()=>{if(id===reactionID)$('audioInfo').textContent='প্রতিক্রিয়ার অডিও পাওয়া যায়নি।'}).finally(()=>{if(id===reactionID&&!talking)suspend(false)});
+function later(){nextGame=performance.now()+3500+Math.random()*4500}
+function act(steps,{rest=750,hold=2400}={}){
+  const id=++sequence;finishAt=performance.now()+rest*(steps.length-1)+hold;
+  const step=i=>{
+    if(id!==sequence||document.hidden)return;
+    pose(steps[i]);if(i+1<steps.length)setTimeout(()=>step(i+1),rest);
+  };
+  step(0);later();
 }
-$('sound').onchange=()=>{if(!$('sound').checked){reactionID++;stopReaction();if(!talking)suspend(false)}};
-let controlsTimer;
-function showControls(){
-  const main=document.querySelector('main');main.classList.remove('quiet');clearTimeout(controlsTimer);
-  if(document.fullscreenElement)controlsTimer=setTimeout(()=>main.classList.add('quiet'),3200);
+function play(){
+  if(!bag.length){
+    bag=games.slice();
+    for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
+    if(bag.at(-1)===previousGame)bag.reverse();
+  }
+  previousGame=bag.pop();act(previousGame);
 }
-document.addEventListener('fullscreenchange',showControls);
-document.addEventListener('pointerdown',showControls);document.addEventListener('keydown',showControls);
-async function line(t){
-  $('caption').textContent=t;const n=++speech;
-  if(!$('voice').checked)return;
-  talking=true;suspend(true);$('audioInfo').textContent='বাংলা কণ্ঠ প্রস্তুত হচ্ছে…';
-  try{await reactionReady;if(n!==speech)return;$('pet').dataset.speaking='true';await speak(t);if(n===speech)$('audioInfo').textContent='বাংলা কণ্ঠ প্রস্তুত'}
-  catch(e){if(n===speech)$('audioInfo').textContent=e.message}
-  finally{if(n===speech){talking=false;$('pet').dataset.speaking='false';suspend(false)}}
-}
-function active(){last=now();nextTalk=last+28000+Math.random()*20000}
-async function wake(){
-  await unlock();if(awake)return false;
-  awake=true;active();mem.visits++;save();$('wake').hidden=true;updateMood('happy',2500);emote('awake');
-  line(mem.visits>1?'আবার এলে '+(mem.name||'বন্ধু')+'!':'হ্যালো! আমি ইমো। তোমার নাম কী?');return true;
+function wake(){
+  unlock().catch(()=>{$('caption').textContent='আওয়াজ চালু করতে আবার ছুঁয়ে দিন।'});
+  lastTouch=performance.now();if(awake)return false;
+  awake=true;$('wake').hidden=true;$('caption').textContent='';
+  act(['startled','wink','happy']);return true;
 }
 $('wake').onclick=wake;
-let pointer, pendingFace=null;
-$('pet').onpointerdown=e=>{pointer={x:e.clientX,y:e.clientY,t:now()};$('pet').setPointerCapture(e.pointerId)};
-$('pet').onpointercancel=()=>pointer=null;
-$('pet').onpointerup=async e=>{
-  if(!pointer)return;const p=pointer;pointer=null;if(await wake())return;
-  const slept=mood==='sleep';active();taps=taps.filter(t=>now()-t<1800);taps.push(now());
-  const stroke=Math.hypot(e.clientX-p.x,e.clientY-p.y)>20||now()-p.t>500;
-  const m=slept?'surprise':stroke?'happy':taps.length>=3?'sulk':'curious';updateMood(m,4000);emote(m);
-  if(slept||stroke||taps.length===3)line(slept?'উঁ? আমাকে ডাকলে?':stroke?'আরেকটু আদর করবে?':'আস্তে! একটু অভিমান করলাম।');
+$('play').onclick=()=>{wake();play()};
+$('sound').onclick=()=>{
+  enabled=!enabled;$('sound').setAttribute('aria-pressed',String(enabled));
+  try{localStorage.setItem('emo-play-sound',enabled?'on':'off')}catch{}
+  if(!enabled)quiet();else{wake();act(['wink','giggle'])}
 };
-$('pet').onclick=e=>{if(e.detail===0){if(!awake)wake();else{active();updateMood('happy',3500);emote('happy')}}};
-function gaze(x,y){document.querySelector('.gaze').style.transform='translate('+x*32+'%, '+y*24+'%)'}
+pet.onpointerdown=e=>{pointer={x:e.clientX,y:e.clientY,t:performance.now()};pet.setPointerCapture(e.pointerId)};
+pet.onpointercancel=()=>pointer=null;
+pet.onpointerup=e=>{
+  if(!pointer)return;const p=pointer;pointer=null;const wasAsleep=pet.dataset.mood==='sleep';if(wake())return;
+  const t=performance.now();taps=taps.filter(n=>t-n<1400);taps.push(t);
+  if(wasAsleep)act(['startled','yawn','peek']);
+  else if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>20||t-p.t>450)act(['shy','love','giggle']);
+  else if(taps.length>=3){taps=[];act(['grumpy','sulk','tease','giggle'])}
+  else act(Math.random()<.5?['wink','dodge','peek']:['curious','tease','wink']);
+};
+pet.onclick=e=>{if(e.detail===0&&!wake())play()};
 setInterval(()=>{
-  if(!awake||document.hidden||talking||$('panel').open)return;
-  if(pendingFace){const item=pendingFace;pendingFace=null;if(cam&&$('auto').checked&&now()-item.when<9000){line(item.text);return}}
-  if(now()<until)return;
-  const m=idleMood(now()-last);if(mood!==m){updateMood(m);if(['yawn','sleep'].includes(m))emote(m)}
-  if(m==='curious'&&!cam)gaze(Math.sin(now()/2200)*.22,0);
-  if(m==='curious'&&now()>nextTalk&&$('auto').checked){
-    const lines=['আমার চোখের দিকে তাকিয়ে একটু হাসবে?','আজ তোমার দিনটা কেমন গেল?',mem.notes.length?'মনে আছে, তুমি বলেছিলে '+mem.notes.at(-1):'আমার মাথায় হাত বুলিয়ে দেবে?'];
-    nextTalk=now()+42000;emote('curious');line(lines[prompts++%lines.length]);
-  }
-},900);
-function model(kind,data){
-  return new Promise((resolve,reject)=>{
-    // Keep each loaded model separate, and allow an interrupted download to retry.
-    const w=workers[kind]??=new Worker('./models.js',{type:'module'});const id=++job;
-    const cleanup=()=>{clearTimeout(timer);w.removeEventListener('message',done);w.removeEventListener('error',fail)};
-    const fail=()=>{cleanup();w.terminate();delete workers[kind];reject(Error('মডেল চালু হয়নি। ইন্টারনেট ও ফোনের মেমরি পরীক্ষা করুন।'))};
-    const done=e=>{if(e.data.id!==id)return;if(e.data.error)return fail();cleanup();resolve(e.data.text)};
-    const timer=setTimeout(fail,240000);w.addEventListener('message',done);w.addEventListener('error',fail);w.postMessage({id,kind,...data});
-  });
+  if(!awake||document.hidden||performance.now()<finishAt)return;
+  const t=performance.now(),idle=t-lastTouch;
+  if(!present&&idle>=96000){if(pet.dataset.mood!=='sleep')pose('sleep');return}
+  if(!present&&idle>=85000){if(pet.dataset.mood!=='yawn')pose('yawn');return}
+  if(t>=nextGame)play();
+},500);
+function gaze(x,y){pet.querySelector('.gaze').style.transform='translate('+x*32+'%, '+y*24+'%)'}
+function cameraOff(){
+  camVersion++;cam=false;present=false;stopCamera(video);gaze(0,0);pet.dataset.tracking='false';
+  $('camera').setAttribute('aria-pressed','false');$('caption').textContent='';
 }
-const workers={};let job=0;
-async function hear(q){
-  q=q.trim().slice(0,300);if(!q)return;await wake();active();const id=++turn;
-  let a=answer(q,mem);if(!a&&$('ai').checked){
-    updateMood('curious',8000);$('caption').textContent='ভাবছি… প্রথমবার মডেল নামতে সময় লাগে।';
-    const messages=[{role:'system',content:'You are Emo, a curious pocket robot. Reply to the user in one short, natural Bengali sentence. Answer their question directly. Known name: '+mem.name+'. Remembered notes: '+mem.notes.slice(-3).join('। ')},{role:'user',content:'তোমার চোখ কেমন?'},{role:'assistant',content:'আমার চোখ দুটো নীলচে সবুজ।'},{role:'user',content:'একটা ফুলের নাম বলো।'},{role:'assistant',content:'শাপলা।'}];
-    for(const past of mem.history.slice(-3)){messages.push({role:'user',content:past.q},{role:'assistant',content:String(past.a||'')})}
-    try{a=await model('chat',{messages:[...messages,{role:'user',content:q}]})}catch(e){a=e.message}
-  }
-  if(id!==turn)return;
-  a||='এই কথাটা বুঝতে পারিনি। নিয়ন্ত্রণে খোলামেলা আলাপ চালু করলে আরেকভাবে চেষ্টা করব।';
-  mem.history.push({q,a});mem.history=mem.history.slice(-100);save();
-  updateMood(/ঘুম/.test(q)?'sleep':/খুশি|হ্যালো/.test(q)?'happy':'curious',/ঘুম/.test(q)?96000:4000);line(a);
-}
-$('chat').onsubmit=e=>{e.preventDefault();const q=$('query').value;$('query').value='';$('panel').close();hear(q)};
-$('settings').onclick=()=>$('panel').showModal();
-$('probe').onclick=async()=>{await unlock();emote('happy');line('আমার কণ্ঠ শুনতে পাচ্ছ?')};
-$('voice').onchange=()=>{if(!$('voice').checked){speech++;silence();talking=false;$('pet').dataset.speaking='false';suspend(false)}};
-$('forget').onclick=()=>{if(confirm('নাম ও আগের সব কথা মুছবেন?')){turn++;mem=memory(null);save();$('caption').textContent='স্মৃতি মুছে দিয়েছি।';$('panel').close()}};
-$('full').onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();return}await document.documentElement.requestFullscreen();try{await screen.orientation.lock('landscape')}catch{$('caption').textContent='ফোনটি পাশে ঘুরিয়ে নিন।'}}catch{$('caption').textContent='ফুলস্ক্রিন পাওয়া যায়নি। ফোনটি পাশে ঘুরিয়ে নিন।'}};
-function report(id,t){$(id).textContent=t}
-function cameraOff(){$('pet').dataset.tracking='false';pendingFace=null;cam=false;stopCamera($('video'));gaze(0,0);$('camera').setAttribute('aria-pressed','false');report('camInfo','ক্যামেরা বন্ধ')}
-function micOff(){mic=false;stopMic();$('mic').setAttribute('aria-pressed','false');report('micInfo','মাইক বন্ধ')}
-function fault(id,off,e){off();const msg=e.name==='NotAllowedError'?'অনুমতি পাওয়া যায়নি। ব্রাউজারের সাইট সেটিংস দেখুন।':e.message;report(id,msg);$('caption').textContent=msg}
 $('camera').onclick=async()=>{
-  if(cam)return cameraOff();await wake();cam=true;$('pet').dataset.tracking='true';$('camera').setAttribute('aria-pressed','true');
-  try{await startCamera($('video'),{gaze,status:t=>report('camInfo',t),fail:e=>fault('camInfo',cameraOff,e),react:k=>{
-    active();const m=k==='arrive'?'curious':k;updateMood(m,5000);emote(m);
-    if(!$('auto').checked)return;
-    const words=k==='happy'?'তোমার হাসি দেখে আমিও খুশি!':k==='surprise'?'ওহ! কী দেখলে?':k==='sulk'?'একটু গল্প করবে?':'এই যে! তোমাকে দেখতে পাচ্ছি।';
-    if(!talking)line(words);else if(k!=='arrive')pendingFace={when:now(),text:words};
-  }})}catch(e){fault('camInfo',cameraOff,e)}
+  if(cam)return cameraOff();wake();cam=true;const id=++camVersion;
+  $('camera').setAttribute('aria-pressed','true');$('caption').textContent='ক্যামেরা চালু হচ্ছে…';
+  const fail=e=>{if(id!==camVersion)return;cameraOff();$('caption').textContent=e.name==='NotAllowedError'?'ক্যামেরার অনুমতি পাওয়া যায়নি।':e.message};
+  try{await startCamera(video,{gaze,status:t=>{
+    if(id!==camVersion)return;present=t.startsWith('মুখ দেখা');pet.dataset.tracking=String(present);
+    if(present)lastTouch=performance.now();$('caption').textContent=t;
+  },fail,react:k=>{if(id!==camVersion)return;lastTouch=performance.now();
+    const response={arrive:['peek','wink'],happy:['happy','giggle','star'],sad:['sad','love'],surprise:['surprise','bounce'],shy:['shy','peek'],startled:['startled','curious'],puzzled:['puzzled','wink']};
+    act(response[k]||['curious']);
+  }})}catch(e){fail(e)}
 };
-$('mic').onclick=async()=>{
-  if(mic)return micOff();await wake();mic=true;$('mic').setAttribute('aria-pressed','true');
-  try{await startMic($('engine').value,{status:t=>report('micInfo',t),heard:hear,failed:e=>fault('micInfo',micOff,e),transcribe:audio=>model('listen',{audio})})}catch(e){fault('micInfo',micOff,e)}
-};
-$('engine').onchange=micOff;
-function pause(){stopReaction();cameraOff();micOff();speech++;silence();talking=false;$('pet').dataset.speaking='false';suspend(false);active()}
+function controls(){const m=document.querySelector('main');m.classList.remove('quiet');clearTimeout(controlsTimer);
+  if(document.fullscreenElement)controlsTimer=setTimeout(()=>m.classList.add('quiet'),3200)}
+$('full').onclick=async()=>{try{if(document.fullscreenElement)return await document.exitFullscreen();await document.documentElement.requestFullscreen();try{await screen.orientation.lock('landscape')}catch{}}catch{$('caption').textContent='ফোনটি পাশে ঘুরিয়ে নিন।'}};
+document.addEventListener('fullscreenchange',controls);document.addEventListener('pointerdown',controls);document.addEventListener('keydown',controls);
+function pause(){sequence++;quiet();cameraOff();finishAt=0;later()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});window.addEventListener('pagehide',pause);

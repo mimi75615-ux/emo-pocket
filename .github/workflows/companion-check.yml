@@ -16,11 +16,7 @@ jobs:
           mkdir -p /tmp/emo-qa
           curl -fsSL --retry 3 https://raw.githubusercontent.com/scikit-image/scikit-image/v0.21.0/skimage/data/astronaut.png -o /tmp/emo-qa/face.png
           ffmpeg -loglevel error -i /tmp/emo-qa/face.png -vf 'crop=310:310:69:0,scale=320:320' -pix_fmt yuv420p /tmp/emo-qa/face.y4m
-      - name: Exercise camera, expression model, microphone, synthesis, touch and idle behavior
+      - name: Exercise video-only capture, expressions, sound, touch and autonomous play
         run: |
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/emo-server.log 2>&1 &
           python tests/browser.py
-      - name: Exercise Bengali transcription and local AI with downloaded models
-        run: |
-          python -m http.server 8765 --bind 127.0.0.1 >/tmp/emo-model-server.log 2>&1 &
-          python tests/models.py

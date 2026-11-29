@@ -1,61 +1,79 @@
-// Coordinates are in the face's own 400 × 240 drawing area.
-const expressions = {
-  awake:    [70, 82,  0,  0, 0,  3, 0],
-  curious:  [63, 92, -7, -3, 0,  5, 6],
-  happy:    [82, 51,  0,  0, 1, 10, 0],
-  sulk:     [71, 54, 11, -8, 0, -5, 5],
-  surprise: [58, 92, -3,  3, 0,  9, 0],
-  yawn:     [78, 32,  2, -2, 0, 19, 0],
-  sleep:    [77,  6,  3, -3, 0,  0, 0]
+// Eye silhouettes are drawn in a 400 × 240 coordinate system.
+export const faces={
+  awake:['জেগে আছে',77,0,0,2], curious:['কৌতূহল',82,-9,-3,4],
+  happy:['খুশি',52,-2,2,12], giggle:['খিলখিল',36,-5,5,13],
+  wink:['চোখ টিপছে',72,-7,2,9], tease:['ভেংচি',60,-8,4,6],
+  peek:['উঁকি',75,-4,4,3], hide:['লুকোচুরি',13,0,0,1],
+  tiptoe:['পা টিপে উঁকি',62,-7,-4,4], dodge:['ফাঁকি',63,-11,-8,7],
+  dance:['নাচ',57,4,-4,11], bounce:['লাফালাফি',54,-6,6,12],
+  star:['মুগ্ধ',72,0,0,9], love:['আদুরে',65,0,0,11],
+  shy:['লাজুক',42,-10,10,5], proud:['গর্বিত',52,8,-8,5],
+  puzzled:['ধাঁধায় পড়েছে',75,-14,10,1], suspicious:['সন্দেহ',32,9,-7,0],
+  dizzy:['মাথা ঘুরছে',65,0,0,-2], bored:['বিরক্ত',29,1,-1,-2],
+  grumpy:['রাগ',48,17,-17,-7], sulk:['অভিমান',50,-13,12,-9],
+  sad:['মন খারাপ',47,-16,16,-11], startled:['চমক',88,0,0,9],
+  surprise:['অবাক',96,-3,3,9], sneeze:['হাঁচি',18,11,-11,7],
+  yawn:['হাই',25,0,0,18], sleep:['ঘুম',7,2,-2,0]
 };
-export function animateFace(pet) {
-  const canvas=pet.querySelector('canvas'), ctx=canvas.getContext('2d');
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let state=expressions.curious.slice(), last=0, mood='', changed=0;
-  let blinkAt=2400, glanceAt=0, look=0, target=0, nextLook=0;
-  const resize=()=>{
-    const r=canvas.getBoundingClientRect(), d=Math.min(devicePixelRatio||1,2);
-    canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));
-  };
-  new ResizeObserver(resize).observe(canvas);
+function symbol(ctx,kind,t){
+  ctx.beginPath();
+  if(kind==='love'){
+    ctx.moveTo(0,31);ctx.bezierCurveTo(-65,-7,-30,-43,0,-21);
+    ctx.bezierCurveTo(30,-43,65,-7,0,31);ctx.fill();
+  }else if(kind==='star'){
+    for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?14:32;ctx.lineTo(r*Math.cos(a),r*Math.sin(a))}
+    ctx.closePath();ctx.fill();
+  }else{
+    for(let i=0;i<90;i++){const r=i*.34,a=i*.16+t/420;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
+    ctx.lineWidth=4;ctx.stroke();
+  }
+}
+export function animateFace(pet){
+  const canvas=pet.querySelector('canvas'),c=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  new ResizeObserver(()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d))}).observe(canvas);
+  let state=[82,-9,-3,4],previous='',since=0,last=0,blinkAt=2200,glanceAt=0,gx=0,target=0;
   function frame(t){
-    const m=pet.dataset.mood, values=expressions[m]||expressions.awake;
-    if(m!==mood){mood=m;changed=t}
-    const dt=Math.min(64,t-last),ease=reduce.matches?1:1-Math.exp(-dt/95);last=t;
-    state=state.map((v,i)=>v+(values[i]-v)*ease);
-    const [w,h,tiltL,tiltR,smile,mouth,offset]=state;
-    let blink=1,pulse=0,bob=0;
-    if(!reduce.matches){
-      if(t>blinkAt+185)blinkAt=t+2200+Math.random()*3600;
-      if(t>=blinkAt)blink=1-.94*Math.sin(Math.PI*(t-blinkAt)/185)**2;
-      if(t>glanceAt){nextLook=t+380;glanceAt=t+1600+Math.random()*2400;target=(Math.random()-.5)*18}
-      if(t>nextLook)target=0;
-      look+=((m==='sleep'||pet.dataset.tracking==='true'?0:target)-look)*ease;
-      const age=t-changed;
-      pulse=m==='happy'||m==='surprise'?Math.exp(-age/350)*Math.sin(age/72):0;
-      bob=Math.sin(t/(m==='sleep'?620:890))*(m==='sleep'?1.7:.9)-4*pulse;
-    }
-    const scale=Math.min(canvas.width/400,canvas.height/240);
-    ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height);
-    ctx.translate(canvas.width/2,canvas.height/2);ctx.scale(scale,scale);ctx.translate(look,bob);
-    const pressed=pet.matches(':active')&&!reduce.matches;
-    ctx.scale(1+pulse*.035,pressed?.91:1-pulse*.04);
-    ctx.fillStyle='#63eaf2';ctx.strokeStyle='#63eaf2';ctx.shadowColor='#41dce650';ctx.shadowBlur=4;
-    [-1,1].forEach((side,i)=>{
-      ctx.save();ctx.translate(side*81,-9+side*offset);ctx.rotate((i?tiltR:tiltL)*Math.PI/180);
-      const height=h*blink*(i===0&&m==='curious'?.78:1);
-      ctx.beginPath();ctx.roundRect(-w/2,-height/2,w,height,Math.min(w*.20,height/2));ctx.fill();
-      if(smile>.01){
-        ctx.globalCompositeOperation='destination-out';ctx.shadowBlur=0;
-        ctx.beginPath();ctx.ellipse(0,height*.62,w*.52,Math.max(.01,height*.50*smile),0,0,Math.PI*2);ctx.fill();
+    const m=pet.dataset.mood,values=faces[m]||faces.awake;
+    if(previous!==m){previous=m;since=t}
+    const ease=reduce.matches?1:1-Math.exp(-Math.min(64,t-last)/100);last=t;
+    state=state.map((n,i)=>n+(values[i+1]-n)*ease);
+    const [height,left,right,mouth]=state,age=t-since,move=reduce.matches?0:1,phase=age/210;
+    if(t>blinkAt+190)blinkAt=t+1900+Math.random()*3400;
+    const blink=t>=blinkAt?1-move*.94*Math.sin(Math.PI*(t-blinkAt)/190)**2:1;
+    if(t>glanceAt){target=(Math.random()-.5)*15;glanceAt=t+1900+Math.random()*2100}
+    gx+=(target-gx)*ease;
+    let x=pet.dataset.tracking==='true'?0:gx*move,y=Math.sin(t/850)*1.6*move,roll=0;
+    if(m==='hide')y+=56;if(m==='peek'||m==='tiptoe'){x+=Math.sin(phase*.42)*24*move;y+=20}
+    if(m==='dodge')x+=move*48*Math.sin(phase*.85);
+    if(m==='dance'){roll=.14*Math.sin(phase)*move;x+=19*Math.sin(phase)*move}
+    if(['bounce','giggle'].includes(m))y-=Math.abs(Math.sin(phase*1.7))*(m==='bounce'?18:7)*move;
+    if(m==='shy'){y+=12;x-=10}if(m==='puzzled')roll=.11;
+    if(m==='sneeze'||m==='startled')y-=13*Math.exp(-age/550)*Math.sin(age/56)*move;
+    c.resetTransform();c.clearRect(0,0,canvas.width,canvas.height);const scale=Math.min(canvas.width/400,canvas.height/240);
+    c.translate(canvas.width/2,canvas.height/2);c.scale(scale,scale);c.translate(x,y);c.rotate(roll);
+    c.fillStyle=c.strokeStyle='#63eaf2';c.lineCap=c.lineJoin='round';
+    for(const side of [-1,1]){
+      c.save();c.translate(side*81,-9+(m==='curious'?side*5:0));c.rotate((side<0?left:right)*Math.PI/180);
+      if(['love','star','dizzy'].includes(m)){c.scale(1,blink);symbol(c,m,move*t)}
+      else{
+        const wink=side<0&&['wink','tease'].includes(m);
+        const h=Math.max(3,(wink?7:height)*blink*(side<0&&m==='puzzled'?.62:1));
+        c.beginPath();c.roundRect(-36,-h/2,72,h,Math.min(15,h/2));c.fill();
+        if(['happy','giggle','dance','bounce','shy','proud'].includes(m)){
+          c.globalCompositeOperation='destination-out';c.beginPath();c.ellipse(0,h*.58,38,h*.40,0,0,Math.PI*2);c.fill();
+        }
       }
-      ctx.restore();
-    });
-    ctx.lineCap='round';ctx.lineWidth=3.8;ctx.shadowBlur=1;ctx.beginPath();
-    if(m==='yawn'||m==='surprise'||pet.dataset.speaking==='true'){
-      const lip=pet.dataset.speaking==='true'&&!reduce.matches?3+3*(1+Math.sin(t/84)):Math.max(3,Math.abs(mouth)*.6);
-      ctx.ellipse(0,47,5.5,lip,0,0,2*Math.PI);ctx.fill();
-    }else if(m!=='sleep'){ctx.moveTo(-8,45);ctx.quadraticCurveTo(0,45+mouth,8,45);ctx.stroke()}
+      c.restore();
+    }
+    if(m!=='sleep'&&m!=='hide'){
+      c.beginPath();c.lineWidth=3.6;
+      if(['yawn','surprise','startled','sneeze'].includes(m)){c.ellipse(0,44,6,mouth*.76,0,0,2*Math.PI);c.fill()}
+      else{c.moveTo(-9,44);c.quadraticCurveTo(0,44+mouth,9,44);c.stroke()}
+      if(m==='tease'){c.fillStyle='#fa98ba';c.beginPath();c.ellipse(3,51,5,7,.1,0,2*Math.PI);c.fill()}
+      if(m==='shy'||m==='sad'){
+        c.fillStyle=m==='shy'?'#fa98ba':'#87cefa';for(const side of [-1,1]){c.beginPath();c.ellipse(side*100,17, m==='shy'?8:3,m==='shy'?3:6,0,0,2*Math.PI);c.fill()}
+      }
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

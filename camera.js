@@ -25,7 +25,7 @@ export async function startCamera(video,{gaze,react,status,fail}){
         const kind=classify(result.expressions);count=kind===candidate?count+1:1;candidate=kind;
         status('মুখ দেখা যাচ্ছে'+(kind==='happy'?' · হাসি':kind==='surprise'?' · অবাক':''));
         if(!lastFace)react('arrive');
-        if(count>=2&&kind!==previous){if(kind&&now-lastReaction>5000){react(kind);lastReaction=now}previous=kind}
+        if(count>=2&&kind!==previous&&(!kind||now-lastReaction>5000)){if(kind){react(kind);lastReaction=now}previous=kind}
         lastFace=now;
       }else if(!lastFace||now-lastFace>2200){lastFace=0;previous=candidate='';count=0;gaze(0,0);status('ক্যামেরা চালু · মুখের অপেক্ষায়')}
       timer=setTimeout(scan,280);
