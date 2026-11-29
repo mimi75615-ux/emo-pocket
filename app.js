@@ -16,7 +16,7 @@ brain.wake(performance.now());
 function enableAudio(){unlock().catch(()=>{})}
 document.addEventListener('pointerdown',enableAudio,{once:true});
 document.addEventListener('keydown',enableAudio,{once:true});
-const life=living({video,isAwake:()=>awake,canSound:()=>enabled,preview:id=>brain.preview(id,performance.now()),startVideo:async()=>{
+const life=living({video,isAwake:()=>awake,routine:mood=>brain.routine(mood,performance.now()),canSound:()=>enabled,preview:id=>brain.preview(id,performance.now()),startVideo:async()=>{
  if(!cam)await $('camera').onclick();if(!video.srcObject)throw Error('ক্যামেরা চালু করা যায়নি।')
 }});
 $('play').onclick=()=>{life.open()};

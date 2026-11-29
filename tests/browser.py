@@ -30,8 +30,13 @@ with sync_playwright() as p:
       const buffers=new Map(await Promise.all(['laugh','oh','hum','yawn'].map(async n=>[n,await loadClip(loader,n)])));
       const canvas=document.createElement('canvas');canvas.width=96;canvas.height=52;const c=canvas.getContext('2d',{willReadFrequently:true});
       async function hash(b){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b))).join(',')}
+      let outlines=0;
+      const fill=c.fill.bind(c);
+      c.fill=(...args)=>{outlines++;return fill(...args)};
       for(const e of expressions){
+        outlines=0;
         c.resetTransform();c.fillStyle='#05080c';c.fillRect(0,0,96,52);c.translate(48,26);c.scale(.34,.34);drawPortrait(c,e.id);
+        if(outlines!==2)throw Error("Expected two eye outlines");
         images.add(await hash(c.getImageData(0,0,96,52).data.buffer));
         const ctx=new OfflineAudioContext(1,32000,16000);schedule(ctx,palette[e.id],buffers);
         const pcm=(await ctx.startRendering()).getChannelData(0);

@@ -48,6 +48,7 @@ export function companion(emit){
    preview(id,t){lastActivity=t;current={key:'preview',mood:'free'};pending=null;until=t+8000;idleAt=t+17000;emit(expressions[id],current)},
    touch(kind,t){lastActivity=t;offer(kind,'touch-'+kind,t,5)},
    play(t){lastActivity=t;offer('free','play-'+Math.floor(t/5000),t,5)},
+   routine(mood,t){if(t-lastActivity>20000&&t-lastSeen>9000)offer(mood,'routine-'+mood,t,0)},
    cameraOff(){observed.clear();pending=null;lastSeen=-Infinity},
    see(frame,t){
      if(frame.present){if(t-lastSeen>9000){visits++;offer(visits===1?'look':'happy','arrival',t,1)}lastSeen=t}

@@ -7,7 +7,7 @@ const schedule=[
  [0,'ঘুম','🌙'],[8,'সকালের ব্যায়াম','🏋️'],[8.5,'নাশতা','🥪'],[9,'খবরের কাগজ','📰'],[9.5,'কাজ','💻'],[11,'দুপুরের খাবার','🍜'],[12,'দুপুরের ঘুম','💤'],[14,'কাজ','⌨️'],[15.5,'বিকেলের চা','☕'],[16,'খেলা','⚽'],[17,'ছবি আঁকা','🎨'],[18,'রাতের খাবার','🍲'],[19,'টিভি','📺'],[20,'বই পড়া','📖'],[21,'অবসর','🎹']
 ];
 export function routineAt(d){const h=d.getHours()+d.getMinutes()/60;return schedule.filter(([start])=>start<=h).at(-1)}
-export function living({video,startVideo,isAwake,preview,canSound}){
+export function living({video,startVideo,isAwake,preview,routine,canSound}){
  const dlg=$('living'),menu=$('activityMenu'),area=$('activityActions'),message=$('activityMsg'),prop=$('activityProp'),title=$('activityTitle');
  const stateKey='emo-pocket-life-v1';let data={awards:[],care:0,created:Date.now()};
  try{Object.assign(data,JSON.parse(localStorage.getItem(stateKey)||'{}'))}catch{}
@@ -74,7 +74,9 @@ export function living({video,startVideo,isAwake,preview,canSound}){
    const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
    if(data.birthday?.slice(5)===today.slice(5)&&data.celebrated!==today){data.celebrated=today;save();banner('শুভ জন্মদিন!','🎂',9000);return}
    // The face stays unobstructed during spontaneous routines.
-   const [,name]=routineAt(now);if(name==='ঘুম')preview(775);
+   const [,name]=routineAt(now);
+   const mood=name.includes('ঘুম')?'sleep':name==='খেলা'||name==='সকালের ব্যায়াম'?'play':name==='অবসর'?'rest':'look';
+   routine(mood);
  }
  for(const [group,items] of [['খেলা',gameNames],['দৈনন্দিন',utilities]]){
    const heading=document.createElement('h3');heading.textContent=group;menu.append(heading);
