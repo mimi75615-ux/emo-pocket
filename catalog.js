@@ -79,8 +79,10 @@ const moods = [["তাকিয়ে","calm"],
   ["মায়ায়","affection"],
   ["চমৎকৃত","wonder"],
   ["হাসি চেপে","mischief"]];
-export const expressions = moods.flatMap(([label, eyeMood], eye) =>
-  Array.from({length: 25}, (_, variation) => ({
-    id: eye * 25 + variation, eye, variation, eyeMood, label
-  }))
-);
+// Interleave silhouettes so neighboring gestures contrast even on the first visit.
+export const expressions = Array.from({length: poses.length * 25}, (_, id) => {
+  const eye = (id * 17) % poses.length;
+  const variation = (Math.floor(id / poses.length) + eye * 3 + 12) % 25;
+  const [label, eyeMood] = moods[eye];
+  return {id, eye, variation, eyeMood, label};
+});

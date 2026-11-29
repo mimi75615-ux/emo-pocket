@@ -1,5 +1,6 @@
 import {living} from './living.js';
 import {animateFace} from './face.js';
+import {playNext} from './cycle.js';
 import {companion} from './mind.js';
 import {unlock,quiet,sound,pianoPhrase} from './audio.js';
 import {startCamera,stopCamera} from './camera.js';
@@ -8,11 +9,12 @@ animateFace(pet);
 let awake=true,enabled=true,cam=false,camVersion=0,pointer,taps=[],controlsTimer;
 try{enabled=localStorage.getItem('emo-play-sound')!=='off'}catch{}
 $('sound').setAttribute('aria-pressed',String(enabled));
-const brain=companion((e,event)=>{
- pet.dataset.expression=e.id;pet.dataset.state=event.mood;pet.dataset.cue=event.key;$('mood').textContent=e.label;
+const labels={rest:'নিরিবিলি',look:'কৌতূহলী',play:'দুষ্টুমি',happy:'খুশি',tender:'আদুরে',sad:'মন খারাপ',shock:'চমকে উঠেছে',shy:'লাজুক',cross:'অভিমান',bored:'একঘেয়ে',sleep:'ঘুম'};
+const brain=companion(event=>playNext(e=>{
+ pet.dataset.expression=e.id;pet.dataset.state=event.mood;pet.dataset.cue=event.key;$('mood').textContent=labels[event.mood]||e.label;
  if(enabled&&!document.hidden&&event.key.startsWith('piano-'))return pianoPhrase(Number(event.key.split('-')[1]));
  if(enabled&&awake&&!document.hidden)sound(e.id).catch(()=>{$('caption').textContent='আওয়াজ লোড হয়নি।'});
-});
+}));
 brain.wake(performance.now());
 function enableAudio(){unlock().catch(()=>{})}
 document.addEventListener('pointerdown',enableAudio,{once:true});

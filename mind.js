@@ -1,5 +1,5 @@
 import {scripts} from './habits.js';
-import {expressions} from './catalog.js';
+
 export const moods={
  rest:['calm','watch'],look:['watch','wonder'],play:['mischief','joy'],happy:['joy','affection'],
  tender:['affection','sad'],sad:['sad','affection'],shock:['startle','wonder'],shy:['affection','calm'],
@@ -10,9 +10,7 @@ export function classify(s){
  for(const [label,min] of [['happy',.76],['surprised',.72],['sad',.78],['angry',.83],['fearful',.83],['disgusted',.83]])if(s[label]>min)return label;
  return '';
 }
-function shuffle(items){
- for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}return items;
-}
+
 export function companion(emit){
  let current=null,pending=null,until=0,idleAt=0,lastActivity=0,lastSeen=-Infinity,visits=0;
  let bid=null,nextBid=0,lastFrame=null,sequence=null,sick=false;
@@ -25,24 +23,13 @@ export function companion(emit){
    sequence.index++;
    if(sequence.index===scripts[name].length)sequence=null;
  }
- const bags=new Map(),recent=[],observed=new Map(),lastEvent=new Map();
- function portrait(mood){
-   const tags=moods[mood];
-   if(!bags.get(mood)?.length){
-     const options=expressions.filter(e=>mood==='free'||tags.includes(e.eyeMood));
-     bags.set(mood,shuffle(options.slice()));
-   }
-   const bag=bags.get(mood);
-   let index=bag.findIndex(e=>!recent.some(p=>p.eye===e.eye));
-   if(index<0)index=bag.findIndex(e=>!recent.some(p=>p.id===e.id));
-   const selected=bag.splice(index<0?0:index,1)[0];recent.push(selected);if(recent.length>5)recent.shift();return selected;
- }
+ const observed=new Map(),lastEvent=new Map();
  function show(event,t){
    const [channel,value]=event.key.split('-');
    const signal=observed.get(channel);
    if(signal&&signal.value===value)signal.fired=true;
-   const e=event.key==='wake'?expressions[12]:portrait(event.mood);current=event;pending=null;until=t+5500+Math.random()*2700;
-   idleAt=t+13500+Math.random()*11500;lastEvent.set(event.key,t);emit(e,event);
+   current=event;pending=null;until=t+5500+Math.random()*2700;
+   idleAt=t+13500+Math.random()*11500;lastEvent.set(event.key,t);emit(event);
  }
  function offer(mood,key,t,priority=2){
    if(t-(lastEvent.get(key)??-Infinity)<20000)return;
@@ -59,7 +46,7 @@ export function companion(emit){
  const handMap={Open_Palm:'play',Closed_Fist:'shy',Thumb_Up:'happy',Thumb_Down:'sad',Victory:'play',Pointing_Up:'look',ILoveYou:'tender'};
  return {
    wake(t){nextBid=t+26000;lastActivity=t;show({mood:'rest',key:'wake',priority:0,at:t},t)},
-   preview(id,t){interrupt();lastActivity=t;current={key:'preview',mood:'free'};pending=null;until=t+8000;idleAt=t+17000;emit(expressions[id],current)},
+   preview(id,t){interrupt();lastActivity=t;current={key:'preview',mood:id===775?'sleep':id===201?'shock':'play'};pending=null;until=t+8000;idleAt=t+17000;emit(current)},
    touch(kind,t,zone='center'){
      if(bid||current?.key==='unanswered')return respond(t);
      interrupt();lastActivity=t;

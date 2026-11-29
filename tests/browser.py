@@ -13,7 +13,10 @@ with sync_playwright() as p:
     page.route('https://api.open-meteo.com/**',lambda route:route.fulfill(json={'current':{'temperature_2m':25,'weather_code':0}}))
     page.goto('http://localhost:8765/')
     assert page.locator('#gallery,#portraits,#wake').count()==0
-    assert page.get_attribute('#pet','data-cue')=='wake'
+    page.wait_for_function("pet.dataset.cue==='wake'")
+    assert page.get_attribute('#pet','data-expression')=='0'
+    page.reload()
+    page.wait_for_function("pet.dataset.expression==='1'")
     page.wait_for_function("pet.dataset.cue==='idle'",timeout=32000)
     assert page.evaluate("captures.length===0")
     page.click('#pet')
@@ -49,7 +52,7 @@ with sync_playwright() as p:
     print('Still portraits, unique thumbnail pixels, unique sound PCM',result,flush=True)
     assert result==[1000,1000,1000]
     cues=page.evaluate("""async()=>{
-        const {companion}=await import('./mind.js'),events=[];const b=companion((e,x)=>events.push(x.key));b.wake(0);
+        const {companion}=await import('./mind.js'),events=[];const b=companion(x=>events.push(x.key));b.wake(0);
         for(let t=100;t<=18000;t+=200){b.see({present:true,hand:'Thumb_Up'},t);b.tick(t)}
         return events;
     }""")
@@ -100,7 +103,7 @@ with sync_playwright() as p:
     habits=page.evaluate("""async()=>{
       const {companion}=await import('./mind.js');
       const {occasion,weatherCare,soothe,dailyScript}=await import('./habits.js');
-      const events=[],b=companion((_,e)=>events.push(e.key));
+      const events=[],b=companion(e=>events.push(e.key));
       const outside={present:true,face:{x:.32,y:0}},inside={present:true,face:{x:0,y:0}};
       b.wake(0);
       let t=0;
@@ -126,4 +129,12 @@ with sync_playwright() as p:
     assert 'touch-right-play' in events and [e for e in events if e.startswith('piano-')]==['piano-0','piano-1','piano-2','piano-3'],events
     assert (delta,holiday,activity)==(300000,'newyear','fishing')
     print('Attention, response, sulking, reconciliation, touch zone, solo routine, weather care and calendar passed',flush=True)
+    sequence=page.evaluate("""async()=>{
+      const {playNext}=await import('./cycle.js');
+      const ids=[];
+      for(let i=0;i<2001;i++)await playNext(e=>ids.push(e.id));
+      return [new Set(ids.slice(0,1000)).size,ids.every((n,i)=>n===(ids[0]+i)%1000),ids[0]===ids[2000]];
+    }""")
+    assert sequence==[1000,True,True],sequence
+    print('Two complete ordered cycles and reload continuity passed',flush=True)
     assert not errors,errors
