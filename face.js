@@ -11,13 +11,13 @@ function geometry(id, side) {
 }
 
 // A single closed outline per eye. Morph both outlines in place between poses.
-function paint(c, from, to, mix, blink, wink) {
+function paint(c, from, to, mix, blink, wink, winkSide=1) {
   c.fillStyle = '#68edf3';
   for (const side of [-1,1]) {
     const a = geometry(from, side), b = geometry(to, side);
     const [x,y,w,h,angle,k] = b.map((v,i)=>a[i]+(v-a[i])*mix);
     c.save(); c.translate(x,y); c.rotate(angle);
-    c.scale(1, Math.max(.07, blink * (side===1 ? wink : 1)));
+    c.scale(1, Math.max(.07, blink * (side===winkSide ? wink : 1)));
     c.beginPath(); c.moveTo(0,-h);
     c.bezierCurveTo(w*k,-h,w,-h*k,w,0);
     c.bezierCurveTo(w,h*k,w*k,h,0,h);
@@ -44,8 +44,16 @@ export function animateFace(pet){
    const mix=reduce.matches?1:Math.min(1,(t-changed)/320);
    const phase=(t-changed-700)/360;
    const playful=['play','free'].includes(pet.dataset.state);
-   const wink=playful&&!reduce.matches&&phase>0&&phase<1?1-.92*Math.sin(Math.PI*phase)**2:1;
-   paint(c,old<0?shown:old,shown,mix*mix*(3-2*mix),blink,wink);requestAnimationFrame(frame);
+   const cue=pet.dataset.cue||'',left=cue.startsWith('touch-left-'),right=cue.startsWith('touch-right-');
+   const wink=(playful||left||right)&&!reduce.matches&&phase>0&&phase<1?1-.92*Math.sin(Math.PI*phase)**2:1;
+   if(!reduce.matches){
+     const beat=(t-changed)/1000;
+     if(cue.startsWith('read-'))c.translate(15*((beat%2)-1),4);
+     if(cue.startsWith('piano-'))c.translate(10*Math.sin(beat*4),3*Math.cos(beat*6));
+     if(cue.startsWith('fishing-'))c.translate(3, cue==='fishing-2'?-8:6);
+     if(cue==='unanswered')c.translate(-16,6);
+   }
+   paint(c,old<0?shown:old,shown,mix*mix*(3-2*mix),blink,wink,left?-1:1);requestAnimationFrame(frame);
  }
  requestAnimationFrame(frame);
 }

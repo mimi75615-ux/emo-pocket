@@ -10,6 +10,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.add_init_script("""window.captures=[];const gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
         navigator.mediaDevices.getUserMedia=c=>{captures.push(c);if(c.audio)throw Error('microphone requested');return gum(c)};""")
+    page.route('https://api.open-meteo.com/**',lambda route:route.fulfill(json={'current':{'temperature_2m':25,'weather_code':0}}))
     page.goto('http://localhost:8765/')
     assert page.locator('#gallery,#portraits,#wake').count()==0
     assert page.get_attribute('#pet','data-cue')=='wake'
@@ -96,4 +97,26 @@ with sync_playwright() as p:
     feature('book');assert 'পোকা ধরো' in page.locator('#activityActions').inner_text()
     assert page.evaluate("captures.every(c=>c.audio===false)")
     print('Activity hub, RPS, tic-tac-toe, bug hunt, number magic, dice, photo sketch, face enrollment and matching, timer, care, theatre and achievements passed',flush=True)
+    habits=page.evaluate("""async()=>{
+      const {companion}=await import('./mind.js');
+      const {occasion,weatherCare,soothe,dailyScript}=await import('./habits.js');
+      const events=[],b=companion((_,e)=>events.push(e.key));
+      const outside={present:true,face:{x:.32,y:0}},inside={present:true,face:{x:0,y:0}};
+      b.wake(0);
+      for(let t=1000;t<=27000;t+=500){b.see(outside,t);b.tick(t)}
+      b.see(inside,27500);b.see(inside,28100);
+      for(let t=29000;t<=109000;t+=500){b.see(inside,t);b.tick(t)}
+      b.touch('tender',109100,'left');
+      b.cameraOff();b.touch('play',122000,'right');
+      b.start('piano',150000);for(let t=159000;t<=180000;t+=9000)b.tick(t);
+      const now=new Date(2026,3,14,12).getTime(),data={};
+      weatherCare(data,{temperature_2m:25,weather_code:61},now);
+      const before=data.restUntil;soothe(data,now+13000);
+      return [events,before-data.restUntil,occasion(new Date(now)),dailyScript('⚽')];
+    }""")
+    events,delta,holiday,activity=habits
+    assert events.count('invitation')==2 and events.count('answered')==2 and 'unanswered' in events,events
+    assert 'touch-right-play' in events and [e for e in events if e.startswith('piano-')]==['piano-0','piano-1','piano-2','piano-3'],events
+    assert (delta,holiday,activity)==(300000,'newyear','fishing')
+    print('Attention, response, sulking, reconciliation, touch zone, solo routine, weather care and calendar passed',flush=True)
     assert not errors,errors

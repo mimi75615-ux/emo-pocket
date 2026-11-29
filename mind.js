@@ -1,3 +1,4 @@
+import {scripts} from './habits.js';
 import {expressions} from './catalog.js';
 export const moods={
  rest:['calm','watch'],look:['watch','wonder'],play:['mischief','joy'],happy:['joy','affection'],
@@ -14,6 +15,16 @@ function shuffle(items){
 }
 export function companion(emit){
  let current=null,pending=null,until=0,idleAt=0,lastActivity=0,lastSeen=-Infinity,visits=0;
+ let bid=null,nextBid=0,lastFrame=null,sequence=null,sick=false;
+ function interrupt(){bid=null;sequence=null}
+ function centered(frame){return frame?.face&&Math.abs(frame.face.x)<.16&&Math.abs(frame.face.y)<.22}
+ function respond(t){interrupt();nextBid=t+60000;lastActivity=t;show({mood:'happy',key:'answered'},t)}
+ function step(t){
+   const {name,index}=sequence;
+   show({mood:scripts[name][index],key:name+'-'+index},t);
+   sequence.index++;
+   if(sequence.index===scripts[name].length)sequence=null;
+ }
  const bags=new Map(),recent=[],observed=new Map(),lastEvent=new Map();
  function portrait(mood){
    const tags=moods[mood];
@@ -47,13 +58,32 @@ export function companion(emit){
  const faceMap={happy:'happy',sad:'sad',surprised:'shock',angry:'shy',fearful:'tender',disgusted:'look'};
  const handMap={Open_Palm:'play',Closed_Fist:'shy',Thumb_Up:'happy',Thumb_Down:'sad',Victory:'play',Pointing_Up:'look',ILoveYou:'tender'};
  return {
-   wake(t){lastActivity=t;show({mood:'rest',key:'wake',priority:0,at:t},t)},
-   preview(id,t){lastActivity=t;current={key:'preview',mood:'free'};pending=null;until=t+8000;idleAt=t+17000;emit(expressions[id],current)},
-   touch(kind,t){lastActivity=t;offer(kind,'touch-'+kind,t,5)},
+   wake(t){nextBid=t+26000;lastActivity=t;show({mood:'rest',key:'wake',priority:0,at:t},t)},
+   preview(id,t){interrupt();lastActivity=t;current={key:'preview',mood:'free'};pending=null;until=t+8000;idleAt=t+17000;emit(expressions[id],current)},
+   touch(kind,t,zone='center'){
+     if(bid||current?.key==='unanswered')return respond(t);
+     interrupt();lastActivity=t;
+     offer(kind,'touch-'+zone+'-'+kind,t,5)
+   },
+   interrupt,
+   health(value){if(value&&!sick)interrupt();sick=value},
+   start(name,t,special=false){
+     if(!scripts[name]||bid||sequence||t<until||(!special&&(sick||t-lastActivity<15000||t-lastSeen<8000)))return false;
+     sequence={name,index:0};step(t);return true
+   },
    play(t){lastActivity=t;offer('free','play-'+Math.floor(t/5000),t,5)},
    routine(mood,t){if(t-lastActivity>20000&&t-lastSeen>9000)offer(mood,'routine-'+mood,t,0)},
-   cameraOff(){observed.clear();pending=null;lastSeen=-Infinity},
+   cameraOff(){interrupt();lastFrame=null;observed.clear();pending=null;lastSeen=-Infinity},
    see(frame,t){
+     if(bid&&frame.present){
+       if(!centered(frame))bid.offCenter=true;
+       const response=(bid.offCenter&&centered(frame))||(frame.hand&&frame.hand!==bid.hand)||(frame.expression==='happy'&&bid.expression!=='happy');
+       if(response){bid.since??=t;if(t-bid.since>=450)respond(t)}else bid.since=null;
+       lastSeen=t;lastFrame=frame;return
+     }
+     if(bid&&!frame.present&&t-lastSeen>2200)interrupt();
+     if(frame.present&&sequence)sequence=null;
+     lastFrame=frame;
      if(frame.present){if(t-lastSeen>9000){visits++;offer(visits===1?'look':'happy','arrival',t,1)}lastSeen=t}
      const signals=[['expression',frame.expression,faceMap,3],['hand',frame.hand,handMap,4],
        ['object',frame.object,null,2],['movement',frame.motion,null,2]];
@@ -64,12 +94,23 @@ export function companion(emit){
      }
    },
    tick(t){
+     if(bid){
+       if(t-lastSeen>2200){interrupt();return}
+       if(t<bid.end)return;
+       interrupt();show({mood:'cross',key:'unanswered'},t);return
+     }
      if(t<until)return;
+     if(sequence)return step(t);
      if(pending){let e=pending;pending=null;
        const i=e.key.indexOf('-'),channel=e.key.slice(0,i);
        if(t-e.at<10000&&(!observed.has(channel)||observed.get(channel).value===e.key.slice(i+1)))return show(e,t)
      }
+     if(!sick&&lastFrame?.present&&t-lastSeen<1800&&t>=nextBid&&t-lastActivity>15000){
+       bid={end:t+9000,offCenter:!centered(lastFrame),hand:lastFrame.hand,expression:lastFrame.expression};
+       nextBid=t+65000;return show({mood:'play',key:'invitation'},t)
+     }
      if(t<idleAt)return;
+     if(sick)return show({mood:'bored',key:'under-weather'},t);
      const alone=t-lastSeen>5500,age=t-lastActivity;
      if(alone&&age>105000){if(current?.mood!=='sleep')return show({mood:'sleep',key:'nap'},t);lastActivity=t;return show({mood:'look',key:'stir'},t)}
      if(!alone&&observed.get('expression')?.value&&current?.key.startsWith('expression-')){idleAt=t+7000;return}

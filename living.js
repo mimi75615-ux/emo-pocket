@@ -1,3 +1,4 @@
+import {localDay,occasion,weatherCare,soothe,dailyScript} from './habits.js';
 import {tableau} from './tableau.js';
 import {game,gameNames} from './activities.js';
 import {faceVector,friendCount,remember,recognize,forget} from './friends.js';
@@ -7,13 +8,25 @@ const schedule=[
  [0,'ঘুম','🌙'],[8,'সকালের ব্যায়াম','🏋️'],[8.5,'নাশতা','🥪'],[9,'খবরের কাগজ','📰'],[9.5,'কাজ','💻'],[11,'দুপুরের খাবার','🍜'],[12,'দুপুরের ঘুম','💤'],[14,'কাজ','⌨️'],[15.5,'বিকেলের চা','☕'],[16,'খেলা','⚽'],[17,'ছবি আঁকা','🎨'],[18,'রাতের খাবার','🍲'],[19,'টিভি','📺'],[20,'বই পড়া','📖'],[21,'অবসর','🎹']
 ];
 export function routineAt(d){const h=d.getHours()+d.getMinutes()/60;return schedule.filter(([start])=>start<=h).at(-1)}
-export function living({video,startVideo,isAwake,preview,routine,canSound}){
+export function living({video,startVideo,isAwake,preview,perform,health,canSound}){
  const dlg=$('living'),menu=$('activityMenu'),area=$('activityActions'),message=$('activityMsg'),prop=$('activityProp'),title=$('activityTitle');
  const stateKey='emo-pocket-life-v1';let data={awards:[],care:0,created:Date.now()};
  try{Object.assign(data,JSON.parse(localStorage.getItem(stateKey)||'{}'))}catch{}
  function save(){try{localStorage.setItem(stateKey,JSON.stringify(data))}catch{}}
  save();
  let epoch=0,timers=[],onHand=()=>{},mode='',nextRoutine=Date.now()+42000,sceneTimer,alarmBannerUntil=0,ctx;
+ const cities=[['ঢাকা',23.81,90.41],['সিলেট',24.89,91.87],['চট্টগ্রাম',22.36,91.78],['পটুয়াখালী',22.36,90.33]];
+ let weatherVersion=0,refreshAt=0;
+ async function weather(city){
+   const version=++weatherVersion;
+   refreshAt=Date.now()+600000;
+   const [,lat,lon]=city;
+   const response=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code');
+   if(!response.ok)throw Error();
+   const w=(await response.json()).current;
+   if(version===weatherVersion){weatherCare(data,w,Date.now());save();health(data.restUntil>Date.now());refreshAt=Date.now()+3600000}
+   return w
+ }
  const say=t=>message.textContent=t,visual=t=>prop.textContent=t,clear=()=>area.replaceChildren();
  function award(k){if(!data.awards.includes(k)){data.awards.push(k);save()}}
  function reset(){epoch++;timers.forEach(clearTimeout);timers=[];onHand=()=>{};clear();say('');visual('');prop.className='';prop.style.background='';menu.hidden=true}
@@ -33,9 +46,8 @@ export function living({video,startVideo,isAwake,preview,routine,canSound}){
      button('সময় বাতিল',()=>{delete data.due;save()});
    }else if(k==='weather'){
      say('শহর বেছে নিন। তথ্য: Open-Meteo');let query=0;
-     for(const [name,lat,lon] of [['ঢাকা',23.81,90.41],['সিলেট',24.89,91.87],['চট্টগ্রাম',22.36,91.78],['পটুয়াখালী',22.36,90.33]])button(name,async()=>{
-       const n=++query;say('আবহাওয়া দেখা হচ্ছে…');try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code');if(!r.ok)throw Error();
-       const w=(await r.json()).current;if(!alive()||query!==n)return;visual(w.weather_code>=95?'⛈️':w.weather_code>=51?'🌧️':w.weather_code>=45?'🌫️':w.weather_code?'☁️':'☀️');say(name+' · '+bn(w.temperature_2m)+' °C · Open-Meteo')}catch{if(alive()&&query===n)say('আবহাওয়া পাওয়া যায়নি। আবার চেষ্টা করুন।')}});
+     for(const [name,lat,lon] of cities)button(name,async()=>{
+       const n=++query;say('আবহাওয়া দেখা হচ্ছে…');try{data.city=name;save();const w=await weather([name,lat,lon]);if(!alive()||query!==n)return;visual(w.weather_code>=95?'⛈️':w.weather_code>=51?'🌧️':w.weather_code>=45?'🌫️':w.weather_code?'☁️':'☀️');say(name+' · '+bn(w.temperature_2m)+' °C · Open-Meteo')}catch{if(alive()&&query===n)say('আবহাওয়া পাওয়া যায়নি। আবার চেষ্টা করুন।')}});
    }else if(k==='photo'){
      say('ছবি ফোনে রাখতে নিজে ডাউনলোড করুন।');let link;
      async function take(sketch){try{await startVideo();if(!alive())return;if(video.readyState<2)throw Error('ক্যামেরা প্রস্তুত হলে আবার চাপুন।');
@@ -60,23 +72,25 @@ export function living({video,startVideo,isAwake,preview,routine,canSound}){
      notes.forEach((n,i)=>button(n,async()=>{visual('♫');say(n);if(!canSound())return;ctx??=new AudioContext();await ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=261.63*2**([0,2,4,5,7,9,11,12][i]/12);g.gain.setValueAtTime(.12,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.45);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.5)}));
    }else if(k==='birthday'){const date=input('date','জন্মদিন',data.birthday||'');button('মনে রাখো',()=>{if(!date.value)return;data.birthday=date.value;save();say('মাস ও দিন মনে রেখেছে।')});button('উদ্‌যাপন',()=>{visual('🎂');say('শুভ জন্মদিন!');prop.className='celebrate';award('birthday')})}
    else if(k==='book'){visual('🏅');say('সঙ্গী হয়েছে '+bn(1+Math.floor((Date.now()-data.created)/86400000))+' দিন · আদর '+bn(data.care)+' বার');const p=document.createElement('p');p.textContent=data.awards.map(key=>gameNames[key]||utilities[key]||key).join(' · ')||'খেলা জিতলে এখানে জমা হবে।';area.append(p)}
-   else if(k==='care'){visual('🌱');say('ইমোকে আদর করুন।');button('আদর',()=>{petting();visual(data.care>=6?'🌻':data.care>=3?'🌷':'🌱');say('আদর পেয়েছে '+bn(data.care)+' বার')})}
+   else if(k==='care'){visual('🌱');say(data.restUntil>Date.now()?'আজ একটু ঝিমোচ্ছে। আদর পেলে তাড়াতাড়ি সেরে উঠবে।':'ইমোকে আদর করুন।');button('আদর',()=>{petting();visual(data.care>=6?'🌻':data.care>=3?'🌷':'🌱');say('আদর পেয়েছে '+bn(data.care)+' বার')})}
    else if(k==='light'){visual('☀');say('ফোনের পর্দার আলো');for(const color of ['#fff7dc','#b1f7ec','#d5c3ff']){const b=button('●',()=>{prop.className='lamp';prop.style.background=color});b.style.color=color;b.setAttribute('aria-label',color)}}
    else if(k==='theater'){for(const [label,icon] of [...schedule.map(x=>x.slice(1)),['জাদু','🪄'],['আগ্নেয়গিরি','🌋'],['ফুল','🌻'],['মাছ ধরা','🎣'],['টেনিস','🎾'],['বাস্কেটবল','🏀'],['বিড়াল','🐱']].filter((e,i,a)=>a.findIndex(v=>v[0]===e[0])===i))button(label,()=>{visual('');const c=document.createElement('canvas');prop.append(c);tableau(c,icon,alive);say(label);preview(label==='ঘুম'?775:label==='জাদু'?375:325)})}
  }
- function petting(){data.care++;if(data.care===6)award('care');save()}
+ function petting(){soothe(data,Date.now());health(data.restUntil>Date.now());data.care++;if(data.care===6)award('care');save()}
  function banner(text,icon,ms){clearTimeout(sceneTimer);const el=$('routine');el.hidden=false;el.replaceChildren();const art=document.createElement('canvas');const label=document.createElement('small');label.textContent=text;el.append(art,label);tableau(art,icon,()=>!el.hidden&&!document.hidden);sceneTimer=setTimeout(()=>{el.hidden=true},ms)}
  function tick(){
    const now=new Date();
+   if(document.hidden)return;
+   health(data.restUntil>now.getTime());
+   if(now.getTime()>=refreshAt)weather(cities.find(c=>c[0]===data.city)||cities[0]).catch(()=>{});
    if(data.due&&Date.now()>=data.due){delete data.due;save();alarmBannerUntil=Date.now()+10000;banner('সময় হয়েছে','⏰',10000);if(dlg.open)say('⏰ সময় হয়েছে');if(isAwake())preview(201);return}
    if(document.hidden||!isAwake()||dlg.open||Date.now()<nextRoutine||Date.now()<alarmBannerUntil)return;
-   nextRoutine=Date.now()+125000;
-   const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-   if(data.birthday?.slice(5)===today.slice(5)&&data.celebrated!==today){data.celebrated=today;save();banner('শুভ জন্মদিন!','🎂',9000);return}
-   // The face stays unobstructed during spontaneous routines.
-   const [,name]=routineAt(now);
-   const mood=name.includes('ঘুম')?'sleep':name==='খেলা'||name==='সকালের ব্যায়াম'?'play':name==='অবসর'?'rest':'look';
-   routine(mood);
+   const today=localDay(now),special=occasion(now,data.birthday);
+   if(special&&data.celebrated!==today){
+     if(perform(special,true)){data.celebrated=today;save();nextRoutine=Date.now()+125000}
+     return
+   }
+   if(perform(dailyScript(routineAt(now)[2]),false))nextRoutine=Date.now()+125000;
  }
  for(const [group,items] of [['খেলা',gameNames],['দৈনন্দিন',utilities]]){
    const heading=document.createElement('h3');heading.textContent=group;menu.append(heading);

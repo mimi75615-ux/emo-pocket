@@ -29,7 +29,7 @@ export async function startCamera(video,{frame,status,fail}){
      if(models[kind])try{samples[kind]=inspectScene(kind,models[kind],video,now)}catch{models[kind].close();delete models[kind];unavailable.add(kind);samples[kind]={}}
      const face=b?{x:.5-(b.x+b.width/2)/video.videoWidth,y:(b.y+b.height/2)/video.videoHeight-.5}:null;
      const target=samples.hand.label?samples.hand.target:face||samples.object.target||samples.hand.target;
-     frame({present:!!f,expression:classify(f?.expressions),motion:b&&b.width/video.videoWidth>.59?'near':'',
+     frame({present:!!f,face,expression:classify(f?.expressions),motion:b&&b.width/video.videoWidth>.59?'near':'',
        hand:samples.hand.label||'',object:samples.object.label||'',target});
      const parts=[f?'মুখ দেখা যাচ্ছে':'মুখ খুঁজছে'];
      if(samples.hand.label)parts.push(samples.hand.label);if(samples.object.label)parts.push(samples.object.label);

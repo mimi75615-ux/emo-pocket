@@ -57,3 +57,18 @@ export async function sound(expressionId){
   const buffers=new Map(await Promise.all(names.map(async n=>[n,await loadClip(ctx,n)])));
   if(id===version)schedule(ctx,events,buffers,clip=>active.add(clip));
 }
+
+export function pianoPhrase(part){
+  if(ctx?.state!=='running')return;
+  quiet();
+  const phrases=[[0,4],[7,4,2],[5,9,7],[4,2,0]];
+  for(const [i,semitone] of phrases[part].entries()){
+    const at=ctx.currentTime+i*.32,o=ctx.createOscillator(),gain=ctx.createGain();
+    o.frequency.value=261.63*2**(semitone/12);
+    gain.gain.setValueAtTime(.001,at);gain.gain.linearRampToValueAtTime(.09,at+.015);
+    gain.gain.exponentialRampToValueAtTime(.001,at+.44);
+    o.connect(gain).connect(ctx.destination);active.add(o);
+    o.onended=()=>{active.delete(o);o.disconnect();gain.disconnect()};
+    o.start(at);o.stop(at+.46);
+  }
+}
