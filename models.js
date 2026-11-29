@@ -12,9 +12,12 @@ self.onmessage=async({data})=>{
       const result=await asr(data.audio,{language:'bengali',task:'transcribe',max_new_tokens:96});
       postMessage({id:data.id,text:result.text.trim()});
     }else{
-      chat??=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{dtype:'q4',device:'wasm'});
+      chat??=await pipeline('text-generation','onnx-community/Qwen2.5-0.5B-Instruct',{dtype:'q8',device:'wasm'});
       const r=await chat(data.messages,{max_new_tokens:70,do_sample:false,return_full_text:false});
-      postMessage({id:data.id,text:r[0].generated_text.trim()});
+      const output=r[0].generated_text;
+      const text=typeof output==='string'?output:output.at(-1)?.content;
+      if(!text?.trim())throw Error('Empty reply');
+      postMessage({id:data.id,text:text.trim()});
     }
   }catch(e){postMessage({id:data.id,error:String(e.message||e)})}
 };

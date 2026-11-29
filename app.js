@@ -27,7 +27,7 @@ async function wake(){
   line(mem.visits>1?'আবার এলে '+(mem.name||'বন্ধু')+'!':'হ্যালো! আমি ইমো। তোমার নাম কী?');return true;
 }
 $('wake').onclick=wake;
-let pointer;
+let pointer, pendingFace=null;
 $('pet').onpointerdown=e=>{pointer={x:e.clientX,y:e.clientY,t:now()};$('pet').setPointerCapture(e.pointerId)};
 $('pet').onpointercancel=()=>pointer=null;
 $('pet').onpointerup=async e=>{
@@ -41,6 +41,7 @@ $('pet').onclick=e=>{if(e.detail===0){if(!awake)wake();else{active();updateMood(
 function gaze(x,y){document.querySelector('.gaze').style.transform='translate('+x*32+'%, '+y*24+'%)'}
 setInterval(()=>{
   if(!awake||document.hidden||talking||$('panel').open)return;
+  if(pendingFace){const item=pendingFace;pendingFace=null;if(cam&&$('auto').checked&&now()-item.when<9000){line(item.text);return}}
   if(now()<until)return;
   const m=idleMood(now()-last);if(mood!==m){updateMood(m);if(['yawn','sleep'].includes(m))beep(m)}
   if(m==='curious'&&!cam)gaze(Math.sin(now()/2200)*.22,0);
@@ -80,14 +81,16 @@ $('voice').onchange=()=>{if(!$('voice').checked){speech++;silence();talking=fals
 $('forget').onclick=()=>{if(confirm('নাম ও আগের সব কথা মুছবেন?')){turn++;mem=memory(null);save();$('caption').textContent='স্মৃতি মুছে দিয়েছি।';$('panel').close()}};
 $('full').onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();return}await document.documentElement.requestFullscreen();try{await screen.orientation.lock('landscape')}catch{$('caption').textContent='ফোনটি পাশে ঘুরিয়ে নিন।'}}catch{$('caption').textContent='ফুলস্ক্রিন পাওয়া যায়নি। ফোনটি পাশে ঘুরিয়ে নিন।'}};
 function report(id,t){$(id).textContent=t}
-function cameraOff(){cam=false;stopCamera($('video'));gaze(0,0);$('camera').setAttribute('aria-pressed','false');report('camInfo','ক্যামেরা বন্ধ')}
+function cameraOff(){pendingFace=null;cam=false;stopCamera($('video'));gaze(0,0);$('camera').setAttribute('aria-pressed','false');report('camInfo','ক্যামেরা বন্ধ')}
 function micOff(){mic=false;stopMic();$('mic').setAttribute('aria-pressed','false');report('micInfo','মাইক বন্ধ')}
 function fault(id,off,e){off();const msg=e.name==='NotAllowedError'?'অনুমতি পাওয়া যায়নি। ব্রাউজারের সাইট সেটিংস দেখুন।':e.message;report(id,msg);$('caption').textContent=msg}
 $('camera').onclick=async()=>{
   if(cam)return cameraOff();await wake();cam=true;$('camera').setAttribute('aria-pressed','true');
   try{await startCamera($('video'),{gaze,status:t=>report('camInfo',t),fail:e=>fault('camInfo',cameraOff,e),react:k=>{
     active();const m=k==='arrive'?'curious':k;updateMood(m,5000);beep(m);
-    if(!talking&&$('auto').checked)line(k==='happy'?'তোমার হাসি দেখে আমিও খুশি!':k==='surprise'?'ওহ! কী দেখলে?':k==='sulk'?'একটু গল্প করবে?':'এই যে! তোমাকে দেখতে পাচ্ছি।');
+    if(!$('auto').checked)return;
+    const words=k==='happy'?'তোমার হাসি দেখে আমিও খুশি!':k==='surprise'?'ওহ! কী দেখলে?':k==='sulk'?'একটু গল্প করবে?':'এই যে! তোমাকে দেখতে পাচ্ছি।';
+    if(!talking)line(words);else if(k!=='arrive')pendingFace={when:now(),text:words};
   }})}catch(e){fault('camInfo',cameraOff,e)}
 };
 $('mic').onclick=async()=>{

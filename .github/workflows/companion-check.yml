@@ -20,3 +20,7 @@ jobs:
         run: |
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/emo-server.log 2>&1 &
           python tests/browser.py
+      - name: Exercise Bengali transcription and local AI with downloaded models
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/emo-model-server.log 2>&1 &
+          python tests/models.py
