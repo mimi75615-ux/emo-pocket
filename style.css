@@ -7,3 +7,10 @@
 :fullscreen header,:fullscreen footer,:fullscreen #caption{transition:opacity .4s}
 :fullscreen .quiet header,:fullscreen .quiet footer,:fullscreen .quiet #caption{opacity:0}
 :fullscreen .quiet:focus-within header:has(:focus-visible),:fullscreen .quiet:focus-within footer:has(:focus-visible){opacity:1}
+
+#living{width:min(94vw,600px);background:#101a22}#living header{position:sticky;top:0;background:#101a22;padding:4px;z-index:1}#living h3{margin:15px 0 7px;color:#9de7df;font-size:.9rem}
+#activityMenu>div,#activityActions{display:flex;flex-wrap:wrap;gap:7px}#activityActions.board{display:grid;grid-template-columns:repeat(3,1fr);max-width:320px;margin:auto}#activityActions .cell{min-height:40px}
+#activityActions label{display:grid;gap:4px}#activityMsg:empty,#activityProp:empty{display:none}#activityProp{text-align:center;font-size:2.8rem}#activityProp canvas{position:static;width:auto;max-width:100%;height:auto;max-height:40vh;margin:auto}
+#activityActions a{color:#80e1de}#routine{position:absolute;bottom:8%;pointer-events:none;text-align:center}#routine canvas{position:static;display:block;width:min(30vw,165px);height:auto}#routine small{color:#9bd5ce}
+.snakeboard{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:150px}.snakeboard i{aspect-ratio:1;background:#23313b}.snakeboard .body{background:#68ded8}.snakeboard .food{background:#ffb861}.lamp{border-radius:15px;min-height:28vh}.celebrate{animation:celebrate 1.5s ease-in-out infinite alternate}@keyframes celebrate{to{transform:scale(1.09) rotate(4deg)}}
+#activityActions .aimed{outline:2px solid #67e2d4}

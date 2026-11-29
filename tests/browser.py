@@ -52,4 +52,39 @@ with sync_playwright() as p:
           try{return inspectScene(kind,model,img,performance.now())}finally{model.close()}
         }""",[kind,filename])
         print(kind,observation,flush=True);assert observation['label'],observation
+    page.click('#play')
+    assert page.locator('#activityMenu button').count()==25
+    def feature(key):
+        if page.is_visible('#activityBack'): page.click('#activityBack')
+        page.click('[data-feature="'+key+'"]')
+    feature('rps');page.locator('#activityActions button').first.click()
+    assert 'আবার' in page.locator('#activityActions').inner_text()
+    feature('ttt');page.locator('#activityActions button').first.click()
+    assert page.locator('#activityActions button:disabled').count()==2
+    feature('bug')
+    for _ in range(5): page.get_by_role('button',name='🐞').click()
+    assert 'পাঁচটিই' in page.locator('#activityMsg').inner_text()
+    feature('magic');page.get_by_role('button',name='শুরু',exact=True).click()
+    for answer in ['আছে','নেই','আছে','নেই','নেই']:
+        page.get_by_role('button',name=answer,exact=True).click()
+    assert '৫' in page.locator('#activityMsg').inner_text()
+    feature('dice');page.get_by_role('button',name='পাশা ফেলুন').click()
+    assert page.locator('#activityProp').inner_text() in '⚀⚁⚂⚃⚄⚅'
+    feature('photo');page.get_by_role('button',name='পেন্সিল স্কেচ').click()
+    page.wait_for_selector('#activityActions a[download="emo-sketch.png"]',timeout=30000)
+    feature('friends');page.get_by_label('নাম',exact=True).fill('Test')
+    page.get_by_role('button',name='আমার মুখ মনে রাখো').click()
+    page.wait_for_function("activityMsg.textContent.includes('মনে রেখেছি')",timeout=90000)
+    page.get_by_role('button',name='আমাকে চিনতে পারো?').click()
+    page.wait_for_function("activityMsg.textContent.includes('পরিচিত মুখ: Test')",timeout=30000)
+    feature('clock');page.get_by_role('button',name='টাইমার চালু').click()
+    assert page.evaluate("JSON.parse(localStorage.getItem('emo-pocket-life-v1')).due>Date.now()")
+    page.get_by_role('button',name='সময় বাতিল').click()
+    feature('care');page.get_by_role('button',name='আদর',exact=True).click()
+    assert page.evaluate("JSON.parse(localStorage.getItem('emo-pocket-life-v1')).care>=1")
+    feature('theater');page.get_by_role('button',name='ছবি আঁকা',exact=True).click()
+    assert page.locator('#activityProp canvas').count()==1
+    feature('book');assert 'পোকা ধরো' in page.locator('#activityActions').inner_text()
+    assert page.evaluate("captures.every(c=>c.audio===false)")
+    print('Activity hub, RPS, tic-tac-toe, bug hunt, number magic, dice, photo sketch, face enrollment and matching, timer, care, theatre and achievements passed',flush=True)
     assert not errors,errors
