@@ -11,15 +11,18 @@ with sync_playwright() as p:
     page.add_init_script("""window.captures=[];const gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
         navigator.mediaDevices.getUserMedia=c=>{captures.push(c);if(c.audio)throw Error('microphone requested');return gum(c)};""")
     page.goto('http://localhost:8765/')
-    page.click('#wake')
+    assert page.locator('#gallery,#portraits,#wake').count()==0
+    assert page.get_attribute('#pet','data-cue')=='wake'
+    page.wait_for_function("pet.dataset.cue==='idle'",timeout=32000)
+    assert page.evaluate("captures.length===0")
+    page.click('#pet')
+    page.locator('#camera').focus()
     page.click('#camera')
     page.wait_for_function("pet.dataset.cue==='expression-happy'",timeout=60000)
     assert page.evaluate('video.srcObject.getAudioTracks().length===0 && captures[0].audio===false')
+    page.locator('#camera').focus()
     page.click('#camera')
     assert page.evaluate('video.srcObject===null')
-    page.click('#gallery');assert page.locator('#tiles button').count()==20
-    page.click('#next');page.locator('#tiles button').first.click()
-    assert page.get_attribute('#pet','data-expression')==str((20*137)%1000)
     result=page.evaluate("""async()=>{
       const {expressions}=await import('./catalog.js'),{drawPortrait}=await import('./face.js');
       const {palette,loadClip,schedule}=await import('./audio.js');
@@ -52,6 +55,7 @@ with sync_playwright() as p:
           try{return inspectScene(kind,model,img,performance.now())}finally{model.close()}
         }""",[kind,filename])
         print(kind,observation,flush=True);assert observation['label'],observation
+    page.locator('#play').focus()
     page.click('#play')
     assert page.locator('#activityMenu button').count()==25
     def feature(key):

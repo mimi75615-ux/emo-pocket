@@ -18,16 +18,16 @@ export function companion(emit){
  function portrait(mood){
    const tags=moods[mood];
    if(!bags.get(mood)?.length){
-     const options=expressions.filter(e=>mood==='free'||(tags.includes(e.eyeMood)&&tags.includes(e.mouthMood)));
+     const options=expressions.filter(e=>mood==='free'||tags.includes(e.eyeMood));
      bags.set(mood,shuffle(options.slice()));
    }
    const bag=bags.get(mood);
-   let index=bag.findIndex(e=>!recent.some(p=>p.eye===e.eye||p.mouth===e.mouth));
+   let index=bag.findIndex(e=>!recent.some(p=>p.eye===e.eye));
    if(index<0)index=bag.findIndex(e=>!recent.some(p=>p.id===e.id));
    const selected=bag.splice(index<0?0:index,1)[0];recent.push(selected);if(recent.length>5)recent.shift();return selected;
  }
  function show(event,t){
-   const e=portrait(event.mood);current=event;pending=null;until=t+5500+Math.random()*2700;
+   const e=event.key==='wake'?expressions[12]:portrait(event.mood);current=event;pending=null;until=t+5500+Math.random()*2700;
    idleAt=t+13500+Math.random()*11500;lastEvent.set(event.key,t);emit(e,event);
  }
  function offer(mood,key,t,priority=2){
@@ -67,9 +67,9 @@ export function companion(emit){
      }
      if(t<idleAt)return;
      const alone=t-lastSeen>5500,age=t-lastActivity;
-     if(alone&&age>105000){if(current?.mood!=='sleep')show({mood:'sleep',key:'nap'},t);return}
+     if(alone&&age>105000){if(current?.mood!=='sleep')return show({mood:'sleep',key:'nap'},t);lastActivity=t;return show({mood:'look',key:'stir'},t)}
      if(!alone&&observed.get('expression')?.value&&current?.key.startsWith('expression-')){idleAt=t+7000;return}
-     const mood=alone&&age>45000?'bored':Math.random()<.48?'free':alone?'look':'play';
+     const mood=alone&&age>45000?'bored':Math.random()<.45?'play':Math.random()<.5?'look':'free';
      show({mood,key:'idle'},t);
    }
  };

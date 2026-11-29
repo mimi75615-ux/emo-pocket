@@ -1,8 +1,6 @@
 # EMO Pocket
 
-A nonverbal camera-aware browser companion. Tap to wake, stroke the face or enable the front camera. মুখগুলো opens a contact sheet of all 1,000 individually selectable portraits.
-
-The library comprises 40 asymmetric eye, brow and pupil designs and 25 distinct mouth/cheek designs. Each pairing is independently drawable in one still frame and has a fixed audio arrangement. These are composite portraits, not 1,000 emotion categories or 1,000 recordings. The four original nonverbal recordings are sequenced with expression-specific pitch, articulation, timing and duration.
+The companion starts looking around as soon as the page opens. The canvas draws just two cyan eyes. Each of 40 eye poses has 25 variations in spacing, curvature, tilt or height. The controller chooses poses and morphs between them. Tap the screen to reveal the camera, audio and activity controls. A gesture unlocks browser audio. Four original wordless recordings are sequenced into expression-specific sounds.
 
 Face-api.js classifies visible facial expressions locally. MediaPipe Gesture Recognizer and EfficientDet Lite0 add hand signs and recognizable objects. Their pinned WebAssembly runtime and model weights are downloaded on first camera use. The face model continues if an optional download fails. The camera requests video only; no audio input, uploaded frames, spoken dialogue or API key. A session-local behaviour controller filters short detections, prioritizes cues, holds portraits and suppresses repeated responses. The face looks around independently between observations. This is scene recognition with rules for behaviour, not general video understanding.
 

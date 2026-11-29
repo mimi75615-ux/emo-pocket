@@ -69,11 +69,12 @@ export function living({video,startVideo,isAwake,preview,canSound}){
  function tick(){
    const now=new Date();
    if(data.due&&Date.now()>=data.due){delete data.due;save();alarmBannerUntil=Date.now()+10000;banner('সময় হয়েছে','⏰',10000);if(dlg.open)say('⏰ সময় হয়েছে');if(isAwake())preview(201);return}
-   if(document.hidden||!isAwake()||dlg.open||$('portraits').open||Date.now()<nextRoutine||Date.now()<alarmBannerUntil)return;
+   if(document.hidden||!isAwake()||dlg.open||Date.now()<nextRoutine||Date.now()<alarmBannerUntil)return;
    nextRoutine=Date.now()+125000;
    const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
    if(data.birthday?.slice(5)===today.slice(5)&&data.celebrated!==today){data.celebrated=today;save();banner('শুভ জন্মদিন!','🎂',9000);return}
-   const [,name,icon]=routineAt(now);banner(name,icon,8000);
+   // The face stays unobstructed during spontaneous routines.
+   const [,name]=routineAt(now);if(name==='ঘুম')preview(775);
  }
  for(const [group,items] of [['খেলা',gameNames],['দৈনন্দিন',utilities]]){
    const heading=document.createElement('h3');heading.textContent=group;menu.append(heading);

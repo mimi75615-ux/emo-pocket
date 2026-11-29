@@ -18,10 +18,10 @@ const deliveries=[
 ];
 const leadFor={joy:0,mischief:0,affection:2,watch:2,calm:2,wonder:1,startle:1,grumpy:2,sad:2,bored:3,sleepy:3};
 export const palette=expressions.map(e=>{
-  const lead=leadFor[e.eyeMood], motif=motifs[(e.eye+e.mouth*3)%motifs.length];
-  const [pitch,slope,tempo,cut]=deliveries[(e.eye*3+e.mouth)%deliveries.length];
-  return motif.map(([at,shift,length],i)=>({name:voices[(lead+shift)%4],at:at*tempo*(.90+e.mouth*.012),
-    rate:(pitch+slope*i/(motif.length-1))*(.93+e.eye*.0039),length:length*(.9+e.mouth*.01),
+  const lead=leadFor[e.eyeMood], motif=motifs[(e.eye+e.variation*3)%motifs.length];
+  const [pitch,slope,tempo,cut]=deliveries[(e.eye*3+e.variation)%deliveries.length];
+  return motif.map(([at,shift,length],i)=>({name:voices[(lead+shift)%4],at:at*tempo*(.90+e.variation*.012),
+    rate:(pitch+slope*i/(motif.length-1))*(.93+e.eye*.0039),length:length*(.9+e.variation*.01),
     start:cut+(i%2)*.08,level:i===0?.67:.56}));
 });
 const cache=new Map(),active=new Set();

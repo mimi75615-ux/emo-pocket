@@ -14,3 +14,10 @@
 #activityActions a{color:#80e1de}#routine{position:absolute;bottom:8%;pointer-events:none;text-align:center}#routine canvas{position:static;display:block;width:min(30vw,165px);height:auto}#routine small{color:#9bd5ce}
 .snakeboard{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:150px}.snakeboard i{aspect-ratio:1;background:#23313b}.snakeboard .body{background:#68ded8}.snakeboard .food{background:#ffb861}.lamp{border-radius:15px;min-height:28vh}.celebrate{animation:celebrate 1.5s ease-in-out infinite alternate}@keyframes celebrate{to{transform:scale(1.09) rotate(4deg)}}
 #activityActions .aimed{outline:2px solid #67e2d4}
+
+main>header{justify-content:flex-end}
+main.quiet>header,main.quiet>footer{opacity:0;pointer-events:none}
+main.quiet>header:focus-within,main.quiet>footer:focus-within{opacity:1;pointer-events:auto}
+main>header,main>footer{transition:opacity .25s}
+#pet{max-width:100%}
+@media(max-width:440px){footer>div{gap:4px}footer button{font-size:14px}}
