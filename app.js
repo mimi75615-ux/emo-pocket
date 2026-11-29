@@ -65,7 +65,7 @@ async function hear(q){
   q=q.trim().slice(0,300);if(!q)return;await wake();active();const id=++turn;
   let a=answer(q,mem);if(!a&&$('ai').checked){
     updateMood('curious',8000);$('caption').textContent='ভাবছি… প্রথমবার মডেল নামতে সময় লাগে।';
-    const messages=[{role:'system',content:'তুমি ইমো, একটি কৌতূহলী বাংলা রোবট। বাংলায় এক বা দুই বাক্যে উত্তর দাও। নাম: '+mem.name+'। মনে রাখা কথা: '+mem.notes.slice(-3).join('। ')}];
+    const messages=[{role:'system',content:'You are Emo, a curious pocket robot. Reply to the user in one short, natural Bengali sentence. Answer their question directly. Known name: '+mem.name+'. Remembered notes: '+mem.notes.slice(-3).join('। ')},{role:'user',content:'তোমার চোখ কেমন?'},{role:'assistant',content:'আমার চোখ দুটো নীলচে সবুজ।'},{role:'user',content:'একটা ফুলের নাম বলো।'},{role:'assistant',content:'শাপলা।'}];
     for(const past of mem.history.slice(-3)){messages.push({role:'user',content:past.q},{role:'assistant',content:String(past.a||'')})}
     try{a=await model('chat',{messages:[...messages,{role:'user',content:q}]})}catch(e){a=e.message}
   }

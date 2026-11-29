@@ -18,7 +18,9 @@ self.onmessage=async({data})=>{
       const output=r[0].generated_text;
       const text=typeof output==='string'?output:output.at(-1)?.content;
       if(!text?.trim())throw Error('Empty reply');
-      postMessage({id:data.id,text:text.trim()});
+      const normalize=value=>value.normalize('NFC').replace(/[\s\p{P}]/gu,'');
+      const echo=normalize(text)===normalize(data.messages.at(-1).content);
+      postMessage({id:data.id,text:echo?'কী উত্তর দেব বুঝতে পারছি না। একটু অন্যভাবে বলবে?':text.trim()});
     }
   }catch(e){postMessage({id:data.id,error:String(e.message||e)})}
 };
