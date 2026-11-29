@@ -27,19 +27,22 @@ export function companion(emit){
    const selected=bag.splice(index<0?0:index,1)[0];recent.push(selected);if(recent.length>5)recent.shift();return selected;
  }
  function show(event,t){
+   const [channel,value]=event.key.split('-');
+   const signal=observed.get(channel);
+   if(signal&&signal.value===value)signal.fired=true;
    const e=event.key==='wake'?expressions[12]:portrait(event.mood);current=event;pending=null;until=t+5500+Math.random()*2700;
    idleAt=t+13500+Math.random()*11500;lastEvent.set(event.key,t);emit(e,event);
  }
  function offer(mood,key,t,priority=2){
    if(t-(lastEvent.get(key)??-Infinity)<20000)return;
    const event={mood,key,priority,at:t};
-   if(t>=until)return show(event,t);
+   if(t>=until&&(!pending||priority>=pending.priority))return show(event,t);
    if(!pending||priority>=pending.priority)pending=event;
  }
  function observe(channel,value,t){
    const old=observed.get(channel);
    if(!old||old.value!==value){observed.set(channel,{value,since:t,fired:false});return false}
-   if(!value||old.fired||t-old.since<480)return false;old.fired=true;return true;
+   if(!value||old.fired||t-old.since<480)return false;return pending?.key!==channel+'-'+value;
  }
  const faceMap={happy:'happy',sad:'sad',surprised:'shock',angry:'shy',fearful:'tender',disgusted:'look'};
  const handMap={Open_Palm:'play',Closed_Fist:'shy',Thumb_Up:'happy',Thumb_Down:'sad',Victory:'play',Pointing_Up:'look',ILoveYou:'tender'};
